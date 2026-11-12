@@ -1,0 +1,15 @@
+# Benchmark data: large, and some licences forbid redistribution (see Datasets/SELECTED_DATASETS.md)
+Datasets/*/
+Datasets (not selected)/
+
+# Reference PDFs are copyrighted; keep them local only
+References/*.pdf
+
+# Python and Jupyter
+__pycache__/
+.ipynb_checkpoints/
+
+# Heavy run files live in C:\fdm_work (outside this folder) and are never committed
+
+# Editor settings
+.idea/
