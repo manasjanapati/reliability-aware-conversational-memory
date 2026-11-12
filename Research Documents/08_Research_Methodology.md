@@ -419,7 +419,9 @@ All share the answer LLM, embedding model, prompts and token budget; any interfa
 
 Reported separately for current-state and historical questions.
 
-**Configurations run in the 24-hour execution.**
+**Executed scope after the time limit was reduced to 10 hours (2026-11-12).** The final run uses smaller samples of the executed subsets, drawn with the project seed: main comparison about 1,000 questions (HaluMem 350, MemConflict 250, LongMemEval 150, LoCoMo 150, Memora 100); ablations 300 questions (60 per benchmark, a sample of the main questions); PersonaMem and MemoryAgentBench 30 questions each. Only the conversations these questions need are ingested, plus 6 HaluMem development users (folds 0 and 1) for the reliability model and threshold tuning. Not run: B5 Mem0, the Qwen3-8B model-size check, the MSC human-written check, the real-user study, the DECODE-trained NLI filter variant, and human validation of the judge (an export for hand labelling is provided instead). These are stated as limitations.
+
+**Configurations run in the 24-hour execution (original plan).**
 
 | Set | Configurations | Questions |
 | --- | --- | --- |

@@ -37,6 +37,18 @@ Results from test users or test subsets are allowed only after the configuration
 
 ## Runs
 
+### R-20261113-01: full run of the 10-hour execution (Sections 1-12)
+
+- **Code:** `FDM_Memory_Reliability.ipynb` (full mode); results in `C:\fdm_work\results\phase_*`; summary and tables in `Experiments/RESULTS.md`.
+- **Splits (seed 20261110):** HaluMem 12 dev / 8 test users (6 dev users ingested: folds 0-1); MemConflict 6 dev / 24 test users; LongMemEval 10% dev.
+- **Questions:** main 1,000; ablation 300; small 60 (Methodology Section 11, executed scope).
+- **Tuned on development data only:** tau_h = 0.9, tau_l = 0.2, evidence gate 0.40 (at the lower edge of its grid: effectively off), alignment threshold 0.59 (judge agreement 0.75).
+- **LLM work:** 4,823 extraction calls (144.5 min), 8,062 adjudication calls, about 5,600 answer calls, about 2,100 judge calls; 7,776 answers scored.
+- **Problems found and fixed during the run:** (1) model reloads when calls used different context sizes: one context size (8,192) for all calls; (2) the conflict stage first sent 61% of pairs to the LLM: candidates reduced to the most similar record and the LLM limited to single-valued-slot or NLI-contradictory pairs (26% sent); (3) the embedder and NLI model on the GPU pushed VRAM to 7.7 GB and Windows paged GPU memory, slowing answers from 0.8 to 7.9 s: helper models moved to the CPU during answering (FDM_AUX_DEVICE=cpu).
+- **Results:** see `Experiments/RESULTS.md`. H2 supported; H1 not supported at answer level (memory-level false updates reduced by about a third); H3 and H4 not supported.
+- **Freeze note:** thresholds and prompts were fixed before test questions were answered; test users were not used for tuning. A formal freeze-record commit was not made before the run because of the time limit.
+
+
 ### R-20261112-01: Section 0, environment and model benchmark
 
 - **Purpose:** check the environment and models, and measure real speed to recompute the 24-hour budget.

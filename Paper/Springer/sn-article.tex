@@ -45,7 +45,7 @@
 \affil*[1]{\orgdiv{M.Tech, Department of Computer Science and Engineering}, \orgname{Institution Name}, \orgaddress{\city{City}, \country{Country}}}
 \affil[2]{\orgdiv{Department of Computer Science and Engineering}, \orgname{Institution Name}, \orgaddress{\city{City}, \country{Country}}}
 
-\abstract{Large language model (LLM) assistants increasingly rely on external long-term memory to personalize multi-session interactions. Stored memories, however, may be fabricated during extraction, become outdated as a user's circumstances change, or contradict one another, and such errors propagate into fluent but incorrect responses, a phenomenon we refer to as memory-induced hallucination. Benchmark studies report that current memory systems update memories correctly in only 25--62\% of required cases, hallucinate in 15--30\% of memory-grounded answers, and recognize at most 25\% of contradictory memories. This paper formalizes the problem, surveys 35 works on memory benchmarks, memory revision, dialogue contradiction detection, hallucination, memory architectures, truth discovery and belief revision, ordered by relevance and date, and compares the closest systems feature by feature. Existing systems predominantly resolve conflicts in favor of the most recent statement, estimate confidence at most from linguistic certainty, and forget by age or access frequency rather than by validity. We therefore propose a benchmark-driven investigation of calibrated multi-signal memory reliability, a form of time-aware truth discovery for a single user, and its use to govern conflict-aware revision and validity-aware forgetting. We formulate five research questions and six objectives, and specify the methodology: a structured memory schema, an NLI-first conflict detector, a reliability model trained and calibrated with user-level grouped validation, a reliability-gated revision policy, temporal retrieval with status-based forgetting, and a comparative evaluation against seven baselines on four primary and three secondary public benchmarks covering memory quality, LLM performance and system performance, using only open 4--8B models on a single consumer GPU.}
+\abstract{Large language model (LLM) assistants increasingly rely on external long-term memory to personalize multi-session interactions. Stored memories, however, may be fabricated during extraction, become outdated as a user's circumstances change, or contradict one another, and such errors propagate into fluent but incorrect responses, a phenomenon we refer to as memory-induced hallucination. Benchmark studies report that current memory systems update memories correctly in only 25--62\% of required cases, hallucinate in 15--30\% of memory-grounded answers, and recognize at most 25\% of contradictory memories. This paper formalizes the problem, surveys 35 works on memory benchmarks, memory revision, dialogue contradiction detection, hallucination, memory architectures, truth discovery and belief revision, ordered by relevance and date, and compares the closest systems feature by feature. Existing systems predominantly resolve conflicts in favor of the most recent statement, estimate confidence at most from linguistic certainty, and forget by age or access frequency rather than by validity. We therefore propose a benchmark-driven investigation of calibrated multi-signal memory reliability, a form of time-aware truth discovery for a single user, and its use to govern conflict-aware revision and validity-aware forgetting. We formulate five research questions and six objectives, and specify the methodology: a structured memory schema, an NLI-first conflict detector, a reliability model trained and calibrated with user-level grouped validation, a reliability-gated revision policy, temporal retrieval with status-based forgetting, and a comparative evaluation against seven baselines on four primary and three secondary public benchmarks covering memory quality, LLM performance and system performance, using only open 4--8B models on a single consumer GPU. In the executed study, the reliability score was predictive and calibrated (AUROC gain of 0.047 over statement source and 0.222 over linguistic certainty on user-stated memories) and reliability gating reduced false memory overwrites by about a third, but with a 4B reader the answer-level hallucination rate did not differ from newest-wins revision.}
 
 \keywords{Large language models, long-term memory, hallucination, conversational agents, knowledge conflicts, memory revision, selective forgetting, calibration, personalization}
 
@@ -70,7 +70,7 @@ This paper reports the first phase of a research project that addresses this gap
 \item a methodology that traces each component to prior work and specifies leakage-free training, baselines, ablations, metrics, statistical tests and a compute budget on seven public benchmarks, runnable with open models on one 8 GB GPU.
 \end{enumerate}
 
-The remainder of the paper is organized as follows. Section 2 states and formalizes the problem. Section 3 surveys related work and identifies research gaps. Sections 4 and 5 present the research questions and objectives. Section 6 describes the proposed methodology. Sections 7 and 8 are reserved for the experimental results and conclusions, which will be completed after the experiments.
+The remainder of the paper is organized as follows. Section 2 states and formalizes the problem. Section 3 surveys related work and identifies research gaps. Sections 4 and 5 present the research questions and objectives. Section 6 describes the proposed methodology. Section 7 reports the experimental results and Section 8 concludes.
 
 
 \section{Problem Statement}\label{sec:problem-statement}
@@ -565,12 +565,38 @@ The hallucination metric adapts FActScore's atomic-claim decomposition \cite{fac
 
 \section{Results and Discussion}\label{sec:results-and-discussion}
 
-\textit{[To be completed after experiments: main results, ablations, statistical tests, efficiency analysis and error analysis.]}
+The study was executed with Qwen3--4B (extraction, adjudication, answering) and Gemma-3--4B (judge) on a single 8 GB laptop GPU within a 10-hour budget. The main comparison used 1,000 questions: 350 from the 8 locked HaluMem test users, 250 from the 24 MemConflict test users, 150 from LongMemEval, 150 from LoCoMo and 100 from Memora; ablations used 300 of them. Thresholds were tuned on development users only (tau\_h = 0.9, tau\_l = 0.2).
+
+\begin{table}[h]
+\caption{Main Results per Benchmark (Accuracy / Hallucination Rate)}\label{tab:results}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.288\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X@{}}
+\toprule
+Benchmark & B1 no memory & B3 raw RAG & B4 newest-wins & B7 REAL-style & E1 proposed & O oracle \\
+\midrule
+HaluMem (350) & 0.263 / 0.000 & 0.694 / 0.006 & 0.671 / 0.011 & 0.669 / 0.017 & 0.666 / 0.011 & 0.760 / 0.000 \\
+MemConflict (250) & 0.000 / 0.000 & 0.460 / 0.040 & 0.432 / 0.060 & 0.408 / 0.068 & 0.464 / 0.064 & - \\
+LongMemEval (150) & 0.127 / 0.000 & 0.527 / 0.027 & 0.407 / 0.013 & 0.367 / 0.020 & 0.400 / 0.013 & 0.633 / 0.027 \\
+LoCoMo (150) & 0.647 / 0.000 & 0.667 / 0.147 & 0.693 / 0.067 & 0.647 / 0.080 & 0.693 / 0.067 & 0.797 / 0.095 \\
+Memora (100, FAMA) & 0.142 / 0.040 & 0.349 / 0.260 & 0.246 / 0.340 & 0.277 / 0.350 & 0.242 / 0.350 & - \\
+\botrule
+\end{tabularx}
+\end{table}
+
+\textbf{H1.} At the answer level, reliability-gated revision did not reduce hallucination relative to newest-wins revision: the stratified test over HaluMem, MemConflict and LongMemEval found 2 answers in which E1 hallucinated less and 3 in which it hallucinated more (p = 0.81). Against the REAL-style baseline the direction favoured E1 (12 vs. 8 discordant answers, p = 0.25), and E1 was more accurate on MemConflict (+5.6 points, 95\% CI [+1.5, +9.7]) and LoCoMo (+4.7 points, [+0.8, +8.3]); against B4 it was more accurate on MemConflict (+3.2 points, [+0.4, +6.1]). At the memory level the gate worked as intended: on the HaluMem test users the false-update rate was 0.069 for E1 against 0.101 for B4 and E2 and 0.119 for B7, at similar update accuracy. The two levels disagree because 85\% of E1's answer prompts were identical to B4's, the 4B reader abstained on about half of the HaluMem questions, and answer-level hallucination was rare for every system.
+
+\textbf{H2.} The multi-signal reliability model was supported on the 8 test users: AUROC 0.655 against 0.608 for statement source alone (+0.047, [+0.027, +0.067]); on user-sourced memories, where source cannot discriminate, the validity model reached 0.743 against 0.523 for linguistic certainty alone (+0.222, [+0.152, +0.288]), with expected calibration error 0.011 after isotonic calibration.
+
+\textbf{H3 and H4.} Removing validity intervals (E4) or restricting validity to the current time (T3) did not change accuracy on temporal and update questions (0.423 vs. 0.413 and 0.402). On Memora, validity-based forgetting matched no forgetting (FAMA 0.208) and was below time-decay forgetting (0.247), but time decay reduced accuracy on the other benchmarks from 0.538 to 0.350. Neither hypothesis was supported.
+
+\textbf{Conflict detection and cost.} On 750 labelled pairs, an LLM-only detector reached binary conflict F1 0.913, the staged detector 0.785 with 64\% of the LLM calls, and NLI alone 0.725. Extraction recalled 43\% of HaluMem's gold memories with 66\% target precision and resisted 82\% of planted distractors. Extraction dominated computation (about 45\% of LLM time), followed by answering and pair adjudication; retrieval took 1.8 ms (median).
+
+\textbf{Limitations.} The study used 4B models, reduced question samples and a single judge that has not yet been validated against human labels; Mem0, A-MEM, full-context reading, the model-size check and the real-user study were not run within the time budget. Extraction recall (0.43) bounds every memory-based system: the oracle condition shows the reader alone reaches 0.76 on HaluMem.
 
 
 \section{Conclusion}\label{sec:conclusion}
 
-\textit{[To be completed.]}
+This work operationalized memory reliability for conversational agents as calibrated, time-aware truth discovery and used it to gate memory revision. The reliability score itself was predictive and well calibrated, and gating cut false memory overwrites by about a third; with a 4B reader, however, these gains in the memory store rarely changed the final answers, and validity-based retrieval and forgetting did not outperform simpler alternatives. The results suggest that the bottleneck for small local models lies in extraction recall and in the reader, and that reliability-aware revision should be evaluated where answers depend more directly on conflicting memories. Validating the judge with human labels, larger readers and the real-user study are the next steps.
 
 \backmatter
 

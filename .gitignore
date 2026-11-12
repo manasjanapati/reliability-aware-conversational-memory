@@ -10,6 +10,3 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Heavy run files live in C:\fdm_work (outside this folder) and are never committed
-
-# Editor settings
-.idea/

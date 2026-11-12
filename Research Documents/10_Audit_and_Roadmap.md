@@ -113,3 +113,17 @@ Running everything on open 8B models on a laptop is also a selling point: the fu
 | Obtain [40] (J. Symbolic Logic) and [41] (Erkenntnis) through institutional access and confirm the claims made about them | Author |
 | Prepare and submit the ethics application for the real-user memory study (consent form, data handling, de-identification) | Author |
 | Phase 0 of `08_Research_Methodology.md` Section 16: git, environment, models, HaluMem and MemConflict split seeds | Implementation |
+
+## 8. Outcome of the executed study (2026-11-13)
+
+The study was executed in full within the 10-hour limit (see `Experiments/RESULTS.md` and run R-20261113-01 in the experiment log). Results, reported honestly per benchmark:
+
+| Hypothesis | Verdict | Key number |
+|---|---|---|
+| H1 answer-level hallucination | Not supported | E1 vs B4: 2 vs 3 discordant (p = 0.81); E1 vs B7: 12 vs 8 (p = 0.25) |
+| H1 mechanism (memory level) | Supported in direction | false-update rate 0.069 (E1) vs 0.101 (B4), 0.119 (B7) |
+| H2 reliability signals | Supported | +0.047 AUROC over source; +0.222 over certainty on user-sourced memories |
+| H3 temporal validity | Not supported | 0.423 vs 0.413 (E4) |
+| H4 validity-based forgetting | Not supported | FAMA 0.208 vs 0.247 for time decay |
+
+**Effect on publishability.** A negative answer-level result with a positive memory-level and calibration result is publishable as an analysis paper, provided the judge is validated with the exported human-labelling file (notebook Section 12) and the limitations are stated. The most valuable follow-ups are human validation of the judge, a larger reader (the oracle shows the 4B reader caps accuracy), and better extraction recall (0.43).
