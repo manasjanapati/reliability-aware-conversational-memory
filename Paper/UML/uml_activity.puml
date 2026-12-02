@@ -1,0 +1,29 @@
+@startuml activity_diagram
+start
+:receive new record n with reliability R(n);
+if (R(n) < tau_l?) then (yes)
+  :status(n) <- disputed;
+else (no)
+  :status(n) <- active;
+endif
+while (for each earlier record m paired with n)
+  switch (relation(n, m))
+  case (duplicate)
+    :merge n into m (reactivate m if disputed and n from user);
+  case (completed)
+    :retire m and n;
+  case (update or contradiction)
+    if (R(n) < tau_l or static contradiction) then
+      :status(n) <- disputed (m stays active);
+    elseif (R(n) >= tau_h) then
+      :status(m) <- superseded; valid_to(m) <- t(n);
+    else
+      :m and n <- uncertain;
+    endif
+  case (conditional, additional, unrelated)
+    :keep both (no change);
+  endswitch
+endwhile
+:write status events to the store;
+stop
+@enduml

@@ -37,15 +37,20 @@
 %% Delete it to number references by first citation in the text instead.
 \nocite{locomo,longmemeval,personamem,mab,halumem,memora,stale,memconflict,kmu,zep,mem0,theanine,memoryr1,real,supersede,dnli,decode,kcsurvey,fever,halsurvey,factscore,crag,llmhalsurvey,genagents,memgpt,memorybank,lostmiddle,memoryos,memsurvey,amem,calibration,mnli,dpr,beir,debertav3,llmjudge,truthfinder,sourcedep,tdsurvey,agm,nonprior,msc}
 
-\title[Reliability-Aware Conversational Memory]{Toward Reliability-Aware Long-Term Conversational Memory for Reducing Memory-Induced Hallucinations in Large Language Models}
+\title[Reliability-Aware Conversational Memory]{A Reliability-Aware Framework for Long-Term Conversational Memory in Large Language Models}
 
-\author*[1]{\fnm{Author} \sur{Name 1}}\email{email@domain}
-\author[2]{\fnm{Author} \sur{Name 2 (Supervisor)}}\email{email@domain}
+\author*[1]{\fnm{Gurupriya} \sur{M}}
+\email{m\_gurupriya@blr.amrita.edu}
 
-\affil*[1]{\orgdiv{M.Tech, Department of Computer Science and Engineering}, \orgname{Institution Name}, \orgaddress{\city{City}, \country{Country}}}
-\affil[2]{\orgdiv{Department of Computer Science and Engineering}, \orgname{Institution Name}, \orgaddress{\city{City}, \country{Country}}}
+\author[1]{\fnm{Janapati Venkata Sriveda} \sur{Manaswi}}
+\email{bl.sc.p2dsc26031@bl.students.amrita.edu}
 
-\abstract{Large language model (LLM) assistants increasingly rely on external long-term memory to personalize multi-session interactions. Stored memories, however, may be fabricated during extraction, become outdated as a user's circumstances change, or contradict one another, and such errors propagate into fluent but incorrect responses, a phenomenon we refer to as memory-induced hallucination. Benchmark studies report that current memory systems update memories correctly in only 25--62\% of required cases, hallucinate in 15--30\% of memory-grounded answers, and recognize at most 25\% of contradictory memories. This paper formalizes the problem, surveys 35 works on memory benchmarks, memory revision, dialogue contradiction detection, hallucination, memory architectures, truth discovery and belief revision, ordered by relevance and date, and compares the closest systems feature by feature. Existing systems predominantly resolve conflicts in favor of the most recent statement, estimate confidence at most from linguistic certainty, and forget by age or access frequency rather than by validity. We therefore propose a benchmark-driven investigation of calibrated multi-signal memory reliability, a form of time-aware truth discovery for a single user, and its use to govern conflict-aware revision and validity-aware forgetting. We formulate five research questions and six objectives, and specify the methodology: a structured memory schema, an NLI-first conflict detector, a reliability model trained and calibrated with user-level grouped validation, a reliability-gated revision policy, temporal retrieval with status-based forgetting, and a comparative evaluation against seven baselines on four primary and three secondary public benchmarks covering memory quality, LLM performance and system performance, using only open 4--8B models on a single consumer GPU. In the executed study, the reliability score was predictive and calibrated (AUROC gain of 0.047 over statement source and 0.222 over linguistic certainty on user-stated memories) and reliability gating reduced false memory overwrites by about a third, but with a 4B reader the answer-level hallucination rate did not differ from newest-wins revision.}
+\author[1]{\fnm{Bandapalli Ramesh Babu Gari} \sur{Manoj}}
+\email{bl.sc.p2dsc26005@bl.students.amrita.edu}
+
+\affil*[1]{\orgdiv{Department of Computer Science and Engineering}, \orgname{Amrita School of Computing, Amrita Vishwa Vidyapeetham}, \orgaddress{\city{Bengaluru}, \country{India}}}
+
+\abstract{Large language model (LLM) assistants increasingly rely on external long-term memory to personalize multi-session interactions. Stored memories, however, may be fabricated during extraction, become outdated as a user's circumstances change, or contradict one another, and such errors propagate into fluent but incorrect responses, a phenomenon we refer to as memory-induced hallucination. Benchmark studies report that current memory systems update memories correctly in only 25--62\% of required cases, hallucinate in 15--30\% of memory-grounded answers, and recognize at most 25\% of contradictory memories. Surveying 35 works on memory benchmarks, memory revision, contradiction detection, hallucination, truth discovery and belief revision, we find that existing systems mostly resolve conflicts in favor of the newest statement, estimate confidence at most from linguistic certainty, and forget by age rather than by validity. We present a reliability-aware memory management framework that extracts structured memories, detects conflicts with a staged rule, NLI and LLM detector, scores each memory with a calibrated multi-signal model of evidence support and temporal validity, and uses the score to gate revision, retrieval and forgetting. Five research questions examine the reliability model, conflict handling and revision, temporal validity, selective forgetting, and the effect on answers and cost. The framework is evaluated on seven public benchmarks against no-memory, raw-retrieval, newest-wins and REAL-style baselines, using only open 4B models on one 8 GB GPU. The multi-signal score outperformed single signals (AUROC 0.655 vs. 0.608 for statement source; 0.743 vs. 0.523 for linguistic certainty on user-stated memories) and was well calibrated (ECE 0.011), and reliability gating reduced false memory overwrites from 10.1\% to 6.9\%. These memory-level gains did not, however, produce a significant reduction in answer-level hallucination, and validity intervals and validity-based forgetting did not outperform simpler alternatives, indicating that extraction recall and the reader limit small local models.}
 
 \keywords{Large language models, long-term memory, hallucination, conversational agents, knowledge conflicts, memory revision, selective forgetting, calibration, personalization}
 
@@ -60,17 +65,17 @@ Memory, however, introduces a new failure mode. Information about a user changes
 
 Recent work has started to examine this problem from several directions. Benchmarks now evaluate operation-level hallucination \cite{halumem}, typed memory conflicts \cite{memconflict}, forgetting of obsolete information \cite{memora,mab} and implicit invalidation of stored beliefs \cite{stale}. Memory systems have introduced update operations \cite{kmu,mem0}, learned memory operations \cite{memoryr1}, temporal validity intervals \cite{zep,real}, confidence scores \cite{real} and write-time state adjudication \cite{stale}. Each of these addresses part of the problem. Among the systems surveyed here, however, none estimates a calibrated reliability from several kinds of evidence and uses that estimate to govern both revision and forgetting; most still treat the newer of two conflicting memories as correct (Table~\ref{tab:closest}).
 
-This paper reports the first phase of a research project that addresses this gap. The intended contribution is not a new memory primitive but the operationalization and empirical evaluation of multi-signal memory reliability and its interaction with revision and forgetting. Specifically, the paper contributes:
+This paper addresses this gap. Its contribution is not a new memory primitive but the operationalization and empirical evaluation of multi-signal memory reliability and of its interaction with revision, retrieval and forgetting. Specifically, the paper contributes:
 
 \begin{enumerate}
 \item a formal problem formulation of memory-induced hallucination that separates stale, false and unsupported claims and does not penalize justified abstention;
-\item a structured survey of 35 works, grouped by relevance and ordered by date, including truth discovery and belief revision, and a feature-by-feature comparison with the five closest systems;
-\item seven research gaps, each supported by evidence reported in the surveyed literature;
-\item five research questions and six objectives for a reliability-aware memory management framework;
-\item a methodology that traces each component to prior work and specifies leakage-free training, baselines, ablations, metrics, statistical tests and a compute budget on seven public benchmarks, runnable with open models on one 8 GB GPU.
+\item a structured survey of 35 works, including truth discovery and belief revision, a feature-by-feature comparison with the five closest systems, and seven research gaps supported by evidence from the literature;
+\item a reliability-aware memory management framework that combines a structured memory schema, staged conflict detection, a calibrated multi-signal model of evidence support and temporal validity, and reliability-gated, non-prioritized revision;
+\item an evaluation on seven public benchmarks, with leakage-free user-level splits, baselines, ablations and statistical tests, covering 16 metrics of memory quality, LLM performance and system performance, run entirely with open 4B models on one 8 GB GPU;
+\item evidence that calibrated reliability improves the memory store (more accurate reliability estimates and fewer false overwrites) and an analysis of why, with small local models, these gains rarely change the final answers.
 \end{enumerate}
 
-The remainder of the paper is organized as follows. Section 2 states and formalizes the problem. Section 3 surveys related work and identifies research gaps. Sections 4 and 5 present the research questions and objectives. Section 6 describes the proposed methodology. Section 7 reports the experimental results and Section 8 concludes.
+The remainder of the paper is organized as follows. Section 2 states and formalizes the problem. Section 3 surveys related work and identifies research gaps. Sections 4 and 5 present the research questions and objectives. Section 6 describes the methodology. Section 7 reports and discusses the results, and Section 8 concludes.
 
 
 \section{Problem Statement}\label{sec:problem-statement}
@@ -131,7 +136,7 @@ Existing long-term memory systems store and retrieve user information effectivel
 
 Research on LLM memory has progressed from storing and retrieving interactions, to organizing and updating them, and most recently to judging their validity. We review 35 works in six groups ordered by relevance to the problem, from core to background: benchmarks that measure memory hallucination, conflicts and forgetting; work on memory revision and temporal validity; dialogue contradiction detection and knowledge conflicts, which underpin conflict detection; hallucination taxonomies and evaluation methods, which underpin the hallucination metric; memory architectures; and truth discovery and belief revision, which underpin the reliability model and the revision policy. Within each group, works are discussed in chronological order, and the reference list follows the same groups and order (Table~\ref{tab:groups}). Six further references are used only for methods in Section 6; they and the truth-discovery and belief-revision group are listed last.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Surveyed Works by Relevance Group, in Chronological Order}\label{tab:groups}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.071\hsize}X>{\raggedright\arraybackslash\hsize=1.243\hsize}X>{\raggedright\arraybackslash\hsize=0.686\hsize}X@{}}
@@ -154,7 +159,7 @@ LoCoMo (2024) evaluates very long-term multi-session dialogues through single-ho
 
 The most recent benchmarks target validity directly. HaluMem (2026) is the first operation-level hallucination benchmark, providing gold annotations for memory extraction, memory updating and memory question answering, including distractor memories that the assistant mentions but the user never confirms \cite{halumem}. Memora (2026) stresses memory consolidation and mutation over weeks to quarters and introduces Forgetting-Aware Memory Accuracy (FAMA), which penalizes reliance on obsolete memories \cite{memora}. STALE (2026) introduces implicit conflicts, in which a later observation invalidates an earlier belief without explicit negation, including cascading invalidation across related attributes, and probes state resolution, premise resistance and implicit policy adaptation \cite{stale}. MemConflict (2026) treats memory validity as query-conditioned fitness for use and distinguishes dynamic conflicts (a true update), static conflicts (a false later mention) and conditional conflicts (values valid under different conditions) \cite{memconflict}.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Summary of Surveyed Benchmarks, in Chronological Order}\label{tab:bench}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=0.903\hsize}X>{\raggedright\arraybackslash\hsize=0.312\hsize}X>{\raggedright\arraybackslash\hsize=1.285\hsize}X>{\raggedright\arraybackslash\hsize=1.354\hsize}X>{\raggedright\arraybackslash\hsize=1.146\hsize}X@{}}
@@ -179,7 +184,7 @@ Keep Me Updated (2022) first framed memory management for outdated information i
 
 Memory-R1 (2026) trains the memory manager and answer agent with reinforcement learning from only 152 question-answer pairs and outperforms Mem0 on LoCoMo \cite{memoryr1}. REAL (2026) represents each fact with a validity interval, a confidence score derived from hedging cues and a relation cardinality, so that single-valued attributes are versioned rather than overwritten and multi-valued attributes coexist \cite{real}. Supersede (2026) isolates the supersession gap, the loss of accuracy on changed facts under bounded memory, and shows that it grows with conversation length rather than memory size \cite{supersede}. STALE's prototype CUPMEM (2026) adjudicates at write time whether an old memory should be kept, marked stale, replaced or marked unknown, and blocks queries that presuppose a stale state \cite{stale}. Table~\ref{tab:systems} compares these systems with the memory architectures of Section 3.5.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Comparison of Representative Memory Systems, in Chronological Order}\label{tab:systems}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.083\hsize}X>{\raggedright\arraybackslash\hsize=1.000\hsize}X>{\raggedright\arraybackslash\hsize=1.167\hsize}X>{\raggedright\arraybackslash\hsize=0.917\hsize}X>{\raggedright\arraybackslash\hsize=0.875\hsize}X>{\raggedright\arraybackslash\hsize=0.958\hsize}X@{}}
@@ -227,23 +232,23 @@ Truth discovery estimates which of several conflicting claims is true by jointly
 
 Table~\ref{tab:closest} compares the proposed design with the five systems closest to it, using only what each paper reports. Cells distinguish four cases: Y, the capability is described and evaluated, as a whole system or in an ablation; D, it is described but not separately evaluated; P, a partial form is described; and a dash, the paper does not describe it. Implementations were not inspected, so a dash does not mean a system lacks the capability, and no cell claims that a capability is not implemented. Mem0 and Zep have been evaluated on HaluMem by its authors \cite{halumem}; the last row refers only to each system's own paper. REAL already combines linguistic confidence with validity intervals and non-destructive versioning \cite{real}; CUPMEM already adjudicates stale state at write time and blocks stale premises \cite{stale}; Memory-R1 learns revision operations from task reward \cite{memoryr1}; and Zep maintains bi-temporal validity \cite{zep}. Combining source reliability with corroboration is established in truth discovery \cite{truthfinder,tdsurvey}, but not for conversational memory. The design space left open is a reliability estimate that adapts these signals to one changing user, adds time-dependent validity, is calibrated against labelled validity, and is used consistently by revision, retrieval and forgetting, together with an evaluation on operation-level hallucination benchmarks.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Feature Comparison With the Closest Systems, as Reported in Their Papers}\label{tab:closest}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.604\hsize}X>{\raggedright\arraybackslash\hsize=0.778\hsize}X>{\raggedright\arraybackslash\hsize=0.924\hsize}X>{\raggedright\arraybackslash\hsize=0.875\hsize}X>{\raggedright\arraybackslash\hsize=0.972\hsize}X>{\raggedright\arraybackslash\hsize=0.924\hsize}X>{\raggedright\arraybackslash\hsize=0.924\hsize}X@{}}
 \toprule
-Feature & Mem0 & Zep & Memory-R1 & REAL & CUPMEM & Proposed \\
+Feature & Mem0 & Zep & Memory-R1 & REAL & CUPMEM & This work \\
 \midrule
-Statement source used in decisions & -- & P (episode provenance) & -- & -- & -- & Planned \\
-Linguistic certainty & -- & -- & -- & Y (ablated) & -- & Planned \\
-Independent corroboration & -- & -- & -- & P (confidence upgrade) & -- & Planned \\
-Attribute volatility / typing & -- & -- & -- & P (cardinality) & P (state schema) & Planned \\
-Temporal validity & P (graph flag) & D (bi-temporal) & -- & Y (ablated) & P (status) & Planned \\
-Conflict types handled & Dynamic & Dynamic & Learned operations & Dynamic, multi-valued & Dynamic, implicit & Static, dynamic, conditional \\
-Historical memory retained & P (graph) & D & -- & D & D & Planned \\
-Validity-aware forgetting & P (delete) & P (invalidate) & P (learned delete) & -- & P (stale) & Planned \\
-Calibrated reliability & -- & -- & -- & -- & -- & Planned \\
-Operation-level hallucination evaluation in own paper & -- & -- & -- & -- & -- & Planned \\
+Statement source used in decisions & -- & P (episode provenance) & -- & -- & -- & Y \\
+Linguistic certainty & -- & -- & -- & Y (ablated) & -- & Y \\
+Independent corroboration & -- & -- & -- & P (confidence upgrade) & -- & Y \\
+Attribute volatility / typing & -- & -- & -- & P (cardinality) & P (state schema) & Y \\
+Temporal validity & P (graph flag) & D (bi-temporal) & -- & Y (ablated) & P (status) & Y (ablated) \\
+Conflict types handled & Dynamic & Dynamic & Learned operations & Dynamic, multi-valued & Dynamic, implicit & Static, dynamic (conditional designed, not evaluated) \\
+Historical memory retained & P (graph) & D & -- & D & D & Y \\
+Validity-aware forgetting & P (delete) & P (invalidate) & P (learned delete) & -- & P (stale) & Y (ablated) \\
+Calibrated reliability & -- & -- & -- & -- & -- & Y \\
+Operation-level hallucination evaluation in own paper & -- & -- & -- & -- & -- & Y \\
 \botrule
 \end{tabularx}
 \end{table}
@@ -269,89 +274,88 @@ This research addresses G1, G2, G4 and G6 directly and G3 partly; G5 is out of s
 
 \section{Research Questions}\label{sec:research-questions}
 
-The research is guided by four core questions (RQ1--RQ4) and one descriptive question (RQ5).
+The research addresses gaps G1, G2, G4 and G6 through five research questions. They ask how much each component contributes, at the level of the memory store and at the level of the final answer, rather than assuming that every component helps.
 
 \begin{itemize}
-\item \textbf{RQ1 (Hallucination reduction):} Does reliability-aware memory revision reduce memory-induced hallucination compared with recency-based revision and with no revision, without reducing factual accuracy?
-\item \textbf{RQ2 (Reliability signals):} Which signals, namely statement source, linguistic certainty, corroboration, recency and attribute volatility, predict whether a stored memory is valid, does their combination add predictive value beyond statement source alone, and how well calibrated is it?
-\item \textbf{RQ3 (Temporal reasoning):} Do validity intervals and time-aware retrieval improve conflict detection and temporal question answering over similarity-only retrieval?
-\item \textbf{RQ4 (Selective forgetting):} Does validity-based selective forgetting reduce reliance on obsolete memories without degrading recall and personalization, compared with no forgetting and time-decay forgetting?
-\item \textbf{RQ5 (Cost and scalability):} What latency, token and storage overhead does the framework introduce, and how does it scale with conversation length?
+\item \textbf{RQ1 (Multi-signal reliability):} How can multiple reliability signals, namely statement source, linguistic certainty, operation type, attribute volatility, independent corroboration and contradiction, be integrated to assess the evidence support and the temporal validity of conversational memories, and does their combination outperform single signals and remain well calibrated?
+\item \textbf{RQ2 (Conflict detection and revision):} To what extent do staged conflict detection and reliability-gated memory revision improve the reliability of stored memories compared with simpler update strategies, namely newest-wins and certainty-gated revision?
+\item \textbf{RQ3 (Temporal validity):} How does temporal validity modelling, through validity intervals and time-aware retrieval, influence the retrieval and use of memories when answering time-dependent questions?
+\item \textbf{RQ4 (Selective forgetting):} What is the effect of validity-aware memory management and selective forgetting on reliance on obsolete memories and on downstream question answering, compared with no forgetting and time-decay forgetting?
+\item \textbf{RQ5 (Downstream effect and cost):} To what extent do improvements in memory reliability translate into lower hallucination, higher factual accuracy and better contextual consistency of LLM responses, and at what latency, storage and computational cost?
 \end{itemize}
 
 
 \section{Research Objectives}\label{sec:research-objectives}
 
-To answer these questions, the research pursues six objectives, each with a concrete deliverable, mapped to the questions in Table~\ref{tab:objectives}.
+The primary objective is to develop and experimentally evaluate a reliability-aware long-term conversational memory management framework that assesses evidence support, temporal validity and conflicting information, in order to improve the quality and consistency of stored memories and their subsequent use by LLMs. It is pursued through five specific objectives, mapped to the research questions in Table~\ref{tab:objectives}:
 
 \begin{itemize}
-\item \textbf{O1:} Build a reproducible evaluation harness covering seven of the eight surveyed benchmarks, namely HaluMem, MemConflict, Memora, LongMemEval, LoCoMo, PersonaMem and MemoryAgentBench, with fixed models, prompts, seeds and a dataset manifest. STALE is treated as optional because its public repository provides generation scripts and topic seeds but no ready-to-run benchmark instances.
-\item \textbf{O2:} Design a structured memory representation recording subject, attribute, value, memory type, attribute volatility, condition, statement source, evidence type, certainty, validity interval, recording time, provenance and status.
-\item \textbf{O3:} Develop and calibrate a multi-signal reliability model using memory-validity labels derived from HaluMem, with user-level grouped validation, and evaluate it against source-only and certainty-only models on all memories and on user-sourced memories.
-\item \textbf{O4:} Develop conflict detection and reliability-gated memory revision that distinguishes true updates, unreliable contradictions and condition-dependent values, and validate the detector on labelled conflict pairs.
-\item \textbf{O5:} Develop validity- and reliability-based selective forgetting that distinguishes superseding, archiving and deletion.
-\item \textbf{O6:} Evaluate the framework against seven baselines, including a REAL-style variant built in the same pipeline, through ablation studies, statistical significance testing and computational cost analysis.
+\item \textbf{O1:} Develop a multi-signal memory reliability assessment that integrates source, certainty, operation type, attribute volatility, corroboration and contradiction to estimate evidence support and temporal validity, calibrated with user-level grouped validation and compared with single-signal models.
+\item \textbf{O2:} Design a structured memory representation and a staged conflict detection and revision mechanism that identifies duplicates, updates and contradictions, and compare reliability-gated revision with alternative update strategies to reduce incorrect memory overwrites.
+\item \textbf{O3:} Incorporate temporal validity into memory management and retrieval, so that superseded values remain available for historical questions, and examine its effect on time-dependent questions.
+\item \textbf{O4:} Implement validity-aware memory management and selective forgetting, and compare it with no forgetting and with time-decay forgetting.
+\item \textbf{O5:} Evaluate the downstream effect of the framework on LLM responses, using factual accuracy, hallucination rate, contextual consistency, personalization and response coherence, together with retrieval latency, storage efficiency, computational overhead and scalability, on seven public benchmarks with ablations and statistical tests.
 \end{itemize}
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Mapping of Research Objectives to Research Questions}\label{tab:objectives}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.243\hsize}X>{\raggedright\arraybackslash\hsize=0.643\hsize}X>{\raggedright\arraybackslash\hsize=1.114\hsize}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.333\hsize}X>{\raggedright\arraybackslash\hsize=0.583\hsize}X>{\raggedright\arraybackslash\hsize=1.083\hsize}X@{}}
 \toprule
-Objective (deliverable) & Research questions & Primary benchmarks \\
+Objective & Research question & Benchmarks \\
 \midrule
-O1 Evaluation harness and manifest & RQ1--RQ5 & All seven \\
-O2 Memory schema and extractor & RQ2, RQ3 & HaluMem, LongMemEval \\
-O3 Calibrated reliability model & RQ2 & HaluMem, MemConflict \\
-O4 Conflict detector and revision policy & RQ1, RQ3 & HaluMem, MemConflict, LoCoMo \\
-O5 Forgetting lifecycle & RQ4 & Memora, MemoryAgentBench \\
-O6 Comparative evaluation report & RQ1--RQ5 & All seven \\
+O1 Calibrated multi-signal reliability & RQ1 & HaluMem \\
+O2 Conflict detection and reliability-gated revision & RQ2 & MemConflict, HaluMem \\
+O3 Temporal validity and time-aware retrieval & RQ3 & HaluMem, MemConflict, LongMemEval, LoCoMo \\
+O4 Validity-aware selective forgetting & RQ4 & Memora \\
+O5 Downstream response quality and cost & RQ5 & All seven \\
 \botrule
 \end{tabularx}
 \end{table}
 
 
-\section{Proposed Methodology}\label{sec:proposed-methodology}
+\section{Methodology}\label{sec:methodology}
 
-This section specifies how the research questions will be answered. Each component is traced to the work it adapts; the integration of these components and the reliability-based decision policy that governs revision, retrieval and forgetting constitute the proposed framework (Fig.~\ref{fig:framework}). Table~\ref{tab:origin} summarizes what is adopted from prior work and what is proposed.
+This section describes how the research questions were answered. Each component is traced to the work it adapts; the integration of these components and the reliability-based decision policy that governs revision, retrieval and forgetting constitute the proposed framework (Fig.~\ref{fig:framework}). Table~\ref{tab:origin} summarizes what is adopted from prior work and what is proposed.
 
 \subsection{Research Design and Experimental Workflow}
 
-The research follows an experimental design-and-evaluation approach in seven steps: (1) problem identification from operation-level evidence \cite{halumem,kcsurvey,memsurvey}; (2) literature review and gap identification (Section 3); (3) framework design; (4) implementation as a memory-management layer around an unmodified LLM; (5) comparative evaluation against baseline memory systems; (6) ablation and statistical analysis; and (7) analysis of hallucination reduction, factual accuracy, consistency, personalization and computational overhead. The core research questions are tested through four hypotheses:
+The research follows an experimental design-and-evaluation approach in seven steps: (1) problem identification from operation-level evidence \cite{halumem,kcsurvey,memsurvey}; (2) literature review and gap identification (Section 3); (3) framework design; (4) implementation as a memory-management layer around an unmodified LLM; (5) comparative evaluation against baseline memory systems; (6) ablation and statistical analysis; and (7) analysis of hallucination reduction, factual accuracy, consistency, personalization and computational overhead. Each research question is answered by a comparison fixed before the test data were used:
 
 \begin{itemize}
-\item \textbf{H1 (RQ1):} reliability-gated revision yields a lower memory-induced hallucination rate than recency-based revision and than REAL-style certainty-gated revision, at equal or higher factual accuracy.
-\item \textbf{H2 (RQ2):} a combination of reliability signals predicts memory validity better than statement source alone on all memories (H2a), and better than linguistic certainty alone on memories stated by the user, where source cannot discriminate (H2b), measured by AUROC and calibration error.
-\item \textbf{H3 (RQ3):} validity intervals and time-aware retrieval improve conflict-detection F1 and temporal question accuracy over similarity-only and recency-only retrieval.
-\item \textbf{H4 (RQ4):} validity-based forgetting reduces reliance on obsolete memories (higher FAMA) without lowering recall, compared with no forgetting and time-decay forgetting.
+\item \textbf{RQ1:} the full reliability model against a source-only model on all memories, and against a certainty-only model on memories stated by the user, where source cannot discriminate, by AUROC with user-level bootstrap intervals, and by calibration error.
+\item \textbf{RQ2:} the staged conflict detector against LLM-only and NLI-only detection on labelled pairs; and reliability-gated revision (E1) against newest-wins (B4), certainty-gated REAL-style revision (B7) and E1 without reliability (E2), by update accuracy and false-update rate.
+\item \textbf{RQ3:} the full framework against variants without validity intervals (E4) and with validity evaluated only at the current time (T3), on temporal, update and historical questions.
+\item \textbf{RQ4:} validity-based forgetting against no forgetting (E5) and time-decay forgetting (E7), by Memora's FAMA and by accuracy on the other benchmarks.
+\item \textbf{RQ5:} E1 against B4 and B7 by answer-level hallucination and accuracy per benchmark and in a stratified test, together with consistency, personalization, coherence, latency, storage, cost and scalability.
 \end{itemize}
 
-RQ5 is answered descriptively through the cost and scalability measurements in Section 6.9. User satisfaction is measured in a real-user memory study that checks the direction of the main effects on real conversations and is not a hypothesis.
+User satisfaction requires a study with real users and institutional ethics approval; its protocol is described in Section 6.8, but it was not conducted for this paper.
 
-\begin{figure}[h]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{fig_framework.png}
-\caption{Proposed reliability-aware memory framework. The write path runs after each session; the read path runs for each query. Shaded components are the proposed contributions.}\label{fig:framework}
+\includegraphics[width=\textwidth]{figures/framework.pdf}
+\caption{Architecture of the reliability-aware memory framework. The write path runs after each session and the read path for each query; the reliability model is fitted offline on development users only. Shaded components are the contributions of this work.}\label{fig:framework}
 \end{figure}
 
 \subsection{Dataset Selection, Preprocessing and Splits}
 
-Seven of the eight surveyed benchmarks are used, in three tiers (Table~\ref{tab:datasets}). HaluMem, MemConflict, Memora and LongMemEval form the primary suite because they directly test hallucination, conflicts, forgetting and updates; LoCoMo and PersonaMem are secondary; MemoryAgentBench is supplementary. STALE is optional because only its generation scripts are public \cite{stale}. Large benchmarks are evaluated on fixed, stratified subsets drawn once with a recorded random seed. To keep the full study within about 24 GPU-hours on one laptop GPU, the executed subsets are: about 700 HaluMem and 600 MemConflict test questions, 300 LongMemEval questions in the oracle (evidence-only) setting, 400 LoCoMo questions (250 adversarial) and the Memora weekly timeline, with smaller PersonaMem and MemoryAgentBench samples for personalization and scaling. Full-context reading (B2), A-MEM (B6) and the long LongMemEval S and M settings are left to an extended run.
+Seven of the eight surveyed benchmarks are used, in three tiers (Table~\ref{tab:datasets}). HaluMem, MemConflict, Memora and LongMemEval form the primary suite because they directly test hallucination, conflicts, forgetting and updates; LoCoMo and PersonaMem are secondary; MemoryAgentBench is supplementary. STALE is optional because only its generation scripts are public \cite{stale}. Large benchmarks are evaluated on fixed, stratified subsets drawn once with a recorded random seed. Because the whole study had to run on one laptop GPU within 10 hours, the main comparison uses 1,000 test questions: 350 from the 8 locked HaluMem test users, 250 from the 24 MemConflict test users, 150 LongMemEval questions in the oracle (evidence-only) setting, 150 LoCoMo questions including adversarial ones, and 100 Memora weekly-timeline questions. Ablations use 300 of these questions, and small PersonaMem and MemoryAgentBench samples measure personalization and scaling. Memories are extracted only from the conversations these questions need, plus the HaluMem development users.
 
-\begin{table}[h]
-\caption{Benchmark Usage, Subsets and Research Questions}\label{tab:datasets}
+\begin{table}[!htbp]
+\caption{Benchmark Usage, Executed Subsets and Research Questions}\label{tab:datasets}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=0.929\hsize}X>{\raggedright\arraybackslash\hsize=0.500\hsize}X>{\raggedright\arraybackslash\hsize=1.643\hsize}X>{\raggedright\arraybackslash\hsize=1.429\hsize}X>{\raggedright\arraybackslash\hsize=0.500\hsize}X@{}}
 \toprule
 Benchmark & Tier & Subset used & Main purpose & RQs \\
 \midrule
-HaluMem-Medium \cite{halumem} & Primary & 20 users: 12 development users (4-fold grouped cross-validation), 8 locked test users & Extraction, updating and QA hallucination; reliability labels & RQ1, RQ2 \\
-MemConflict \cite{memconflict} & Primary & Public release: 30 users, 3,750 queries (2,946 dynamic, 360 static, 444 conditional); 6 development and 24 test users & Conflict detection and resolution; reliability transfer & RQ1--RQ3 \\
-Memora \cite{memora} & Primary & Weekly timeline (10 personas, 150 Qs); monthly if budget allows & Forgetting of obsolete memories (FAMA) & RQ4 \\
-LongMemEval \cite{longmemeval} & Primary & 200 stratified Qs of the S setting; all 78 knowledge-update Qs (oracle); 50-Q sample of the M setting & Retrieval, temporal reasoning, updates, abstention & RQ1, RQ3, RQ5 \\
-LoCoMo \cite{locomo} & Secondary & All 10 conversations, 1,986 Qs including adversarial & Factual QA, evidence retrieval, adversarial hallucination & RQ1, RQ3 \\
-PersonaMem \cite{personamem} & Secondary & 32K setting (589 Qs); 500-Q sample of 128K & Personalization accuracy & RQ1, RQ5 \\
-MemoryAgentBench \cite{mab} & Suppl. & FactConsolidation SH/MH at 6K and 32K; 64K and 262K for scaling & Recency-based conflict resolution, scalability & RQ4, RQ5 \\
+HaluMem-Medium \cite{halumem} & Primary & 20 users: 12 development users (4-fold grouped cross-validation), 8 locked test users; 350 test questions & Extraction, updating and QA hallucination; reliability labels & RQ1--RQ3, RQ5 \\
+MemConflict \cite{memconflict} & Primary & Public release: 30 users, 3,750 queries; 6 development and 24 test users; 750 labelled pairs, 250 test questions & Conflict detection and resolution & RQ2, RQ3, RQ5 \\
+Memora \cite{memora} & Primary & Weekly timeline (10 personas); 100 questions & Forgetting of obsolete memories (FAMA) & RQ4, RQ5 \\
+LongMemEval \cite{longmemeval} & Primary & Oracle setting; 150 stratified questions & Temporal reasoning, knowledge updates, abstention, preferences & RQ3, RQ5 \\
+LoCoMo \cite{locomo} & Secondary & All 10 conversations; 150 questions including adversarial & Factual QA, evidence retrieval, adversarial hallucination & RQ3, RQ5 \\
+PersonaMem \cite{personamem} & Secondary & 32K setting; small sample & Personalization accuracy & RQ5 \\
+MemoryAgentBench \cite{mab} & Suppl. & FactConsolidation single-hop at 6K, 32K and 64K tokens & Scalability with conversation length & RQ5 \\
 \botrule
 \end{tabularx}
 \end{table}
@@ -360,7 +364,7 @@ Preprocessing converts every benchmark into a common session format (session ide
 
 \textbf{Temporal representation.} Each question records two times that are kept separate: the time it is asked and the time it refers to, each with its granularity and its source, and neither is ever inferred from session order. The benchmarks differ, as verified on the released files. In HaluMem, sessions and turns carry timestamps to the second and questions are asked after their session, while 81.5\% of questions also state a reference date in the text, such as ``as of Mar 10, 2029''. MemConflict provides session dates to the day, no turn timestamps and no dates in questions; following its paper, each question is asked immediately after the conflict-bearing session \cite{memconflict}, a convention used only for MemConflict. Memora gives session and question dates to the day, with relative phrases such as ``this week'' or ``the last 3 months'' that are resolved against the question date. Questions are labelled current, historical or unspecified by transparent rules whose output is sampled and checked by hand; a question about a change, such as ``how did the user's residence change?'', is historical because it needs the superseded value. When no reference time can be established, it is stored as unknown rather than invented. The adapters also flag five HaluMem sessions whose start time precedes that of the previous session on the same day (kept in the released feed order), and repair 24 and drop 12 malformed assistant messages in MemConflict, recording each case.
 
-\textbf{Leakage control.} All weights, thresholds and hyperparameters are selected using only the 12 HaluMem development users, with folds formed by user so that no user's history appears in both the training and the held-out part of a fold, 6 MemConflict development users for detector prompts, and a disjoint 10\% of LongMemEval questions for retrieval parameters. The 8 HaluMem test users, the 24 MemConflict test users and all other test subsets are used once, for the final evaluation. Because 8 HaluMem test users give few independent clusters, H1 is tested on a stratified confirmatory set of HaluMem, MemConflict and LongMemEval test data, about 300 independent histories, while each benchmark is still reported separately. Results report the number of independent users or conversations as well as the number of questions or records.
+\textbf{Leakage control.} All weights, thresholds and hyperparameters are selected using only the 12 HaluMem development users, with folds formed by user so that no user's history appears in both the training and the held-out part of a fold, 6 MemConflict development users for detector prompts, and a disjoint 10\% of LongMemEval questions for retrieval parameters. The 8 HaluMem test users, the 24 MemConflict test users and all other test subsets are used once, for the final evaluation. Because 8 HaluMem test users give few independent clusters, the answer-level comparison of RQ5 is also tested on a stratified set of HaluMem, MemConflict and LongMemEval test data, while each benchmark is still reported separately. Results report the number of independent users or conversations as well as the number of questions or records.
 
 \textbf{Data management.} A manifest records, for every dataset file, the source, release revision or commit, download date, size and SHA-256 checksum; all local files were verified byte for byte against the official releases. Licences constrain use: HaluMem is released under CC BY-NC-ND 4.0, so processed copies are not redistributed; the MemConflict repository declares no licence, so its data is used for research only and not redistributed; Memora is Apache-2.0; LongMemEval, PersonaMem and MemoryAgentBench are MIT; the LoCoMo repository declares no licence in its metadata. Preprocessing scripts record record counts before and after each step.
 
@@ -368,7 +372,7 @@ Preprocessing converts every benchmark into a common session format (session ide
 
 Following atomic fact extraction in Mem0 \cite{mem0}, temporal facts in Zep \cite{zep} and fact-level versioning in REAL \cite{real}, each memory is stored as a structured record (Table~\ref{tab:schema}). Following Zep's bi-temporal model \cite{zep}, event time (when a fact holds) is kept separate from recording time (when the system learned it), because a correction can be recorded long after the change it reports. The schema adds statement source, evidence type, attribute volatility and lifecycle status, which existing systems do not combine. Raw turns are retained alongside the records, because LongMemEval shows that fact-only storage loses detail \cite{longmemeval}. For example, the utterance ``I moved from Bengaluru to Hyderabad in June because I joined a new company'' yields the records residence = Hyderabad (valid from June), previous residence = Bengaluru, and relocation reason = employment, each linked to the source turn.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Memory Record Schema}\label{tab:schema}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=0.814\hsize}X>{\raggedright\arraybackslash\hsize=1.371\hsize}X>{\raggedright\arraybackslash\hsize=0.814\hsize}X@{}}
@@ -394,13 +398,21 @@ Status & Active, disputed, unknown, superseded, archived & Proposed \\
 
 \subsection{Memory Extraction and Conflict Detection}
 
-\textbf{Extraction.} After each session, an LLM converts the session into records that follow the schema, using a JSON output format and the session timestamp to resolve relative dates such as ``last month'' \cite{zep}. Extraction is performed once per session rather than once per turn to limit write cost \cite{halumem}, and is evaluated separately with HaluMem's extraction recall, target precision and False Memory Resistance \cite{halumem}.
+\textbf{Extraction.} After each session, an LLM converts the session into records that follow the schema, using a compact one-line-per-fact output format and the session timestamp to resolve relative dates such as ``last month'' \cite{zep}. Extraction is performed once per session rather than once per turn to limit write cost \cite{halumem}, and is evaluated separately with HaluMem's extraction recall, target precision and False Memory Resistance \cite{halumem}.
 
-\textbf{Candidate generation.} For each new record, candidate conflicts are the existing records with the same subject and normalized slot, together with the ten nearest records by embedding similarity, restricted to overlapping validity intervals. Relation cardinality prevents false conflicts on multi-valued slots, such as a user adopting a second dog \cite{real,memoryr1}.
+\textbf{Candidate generation.} For each new record, candidate conflicts are the earlier records of the same user with the same subject and either the same normalized slot or an embedding similarity of at least 0.85; the most similar candidate is paired with the new record. Relation cardinality prevents false conflicts on multi-valued slots, such as a user adopting a second dog \cite{real,memoryr1}.
 
-\textbf{Pair classification.} Each candidate pair is assigned one of seven relations: duplicate or support, additional information, temporal succession (a genuine update), contradiction, conditional coexistence, uncertain, or unrelated. Surface contradiction is not enough: ``I live in Bengaluru'' and ``I am visiting Chennai this week'' do not conflict, whereas ``I currently live in Bengaluru'' and ``I moved permanently to Chennai'' do within the same interval. A DeBERTa-v3 model \cite{debertav3} trained on MNLI \cite{mnli} is therefore used only as a candidate filter: pairs it scores as clearly neutral are discarded, and the remaining pairs pass structured checks on slot, cardinality and validity interval before an LLM adjudicator assigns the relation. This staged design is a proposed engineering choice motivated by Keep Me Updated, where NLI alone reached 72\% on memory-update classification against 85\% for a task-trained model \cite{kmu}, and by CRAG's use of a light evaluator before expensive steps \cite{crag}. Because DECODE found that general NLI data supervises dialogue contradiction detection less well than dialogue-specific data (77.4\% against 93.2\% accuracy) \cite{decode}, the MNLI filter is compared on the development pairs with a filter fine-tuned on DECODE, and the filter with the higher conflict recall at the same discard rate is kept. Conflicts are typed as static, dynamic or conditional following MemConflict \cite{memconflict}; same-attribute implicit conflicts follow STALE's Type I definition, and cascading (Type II) conflicts are out of scope \cite{stale}.
+\textbf{Pair classification.} Each candidate pair is assigned one of seven relations: duplicate or support, additional information, temporal succession (a genuine update), contradiction, conditional coexistence, uncertain, or unrelated. Surface contradiction is not enough: ``I live in Bengaluru'' and ``I am visiting Chennai this week'' do not conflict, whereas ``I currently live in Bengaluru'' and ``I moved permanently to Chennai'' do within the same interval. A DeBERTa-v3 model \cite{debertav3} trained on MNLI \cite{mnli} is therefore used only as a filter in a staged detector: rules first resolve exact duplicates and compatible additions on multi-valued slots; the NLI model then scores the remaining pairs; and only pairs on single-valued slots or with a likely contradiction are sent to an LLM adjudicator, which assigns the relation. This staged design is an engineering choice motivated by Keep Me Updated, where NLI alone reached 72\% on memory-update classification against 85\% for a task-trained model \cite{kmu}, and by CRAG's use of a light evaluator before expensive steps \cite{crag}. DECODE found that general NLI data supervises dialogue contradiction detection less well than dialogue-specific data (77.4\% against 93.2\% accuracy) \cite{decode}; a DECODE-trained filter is left to future work. Conflicts are typed as static, dynamic or conditional following MemConflict \cite{memconflict}; same-attribute implicit conflicts follow STALE's Type I definition, and cascading (Type II) conflicts are out of scope \cite{stale}.
 
-\textbf{Detector validation.} The detector is not assumed to work. A labelled pair set is built from MemConflict conflict instances (one pair per conflict, labelled by type), from the 3,122 HaluMem updates that link a new memory point to the memory it replaces, and from non-conflicting pairs sampled within the same users. Accuracy, macro-F1 and per-relation F1 are reported on development and test users separately, together with the share of pairs sent to the LLM adjudicator.
+\textbf{Detector validation.} The detector is not assumed to work. A set of 750 labelled pairs is built from MemConflict conflict instances (static and dynamic conflicts, one pair per conflict), from HaluMem updates that link a new memory point to the memory it replaces, and from non-conflicting pairs sampled within the same users. Accuracy, macro-F1 and per-relation F1 are reported for the staged, LLM-only and NLI-only detectors, together with the share of pairs sent to the LLM. MemConflict's conditional-conflict annotations could not be paired reliably, so conditional detection is not evaluated.
+
+Fig.~\ref{fig:detector} shows how the staged detector divided the work in the main run: rules decided 41.7\% of the 30,055 candidate pairs, the NLI filter 32.5\%, and only 25.8\% reached the LLM adjudicator.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/detector.pdf}
+\caption{Staged conflict detection in the main run over all benchmarks. Each stage decides the pairs it can and passes the rest on; the bar chart shows the relations finally assigned. Updates and contradictions (dark) are the pairs that the revision policy acts on.}\label{fig:detector}
+\end{figure}
 
 \subsection{Multi-Signal Reliability Assessment and Calibration}
 
@@ -410,37 +422,36 @@ A memory can be supported by the conversation and yet no longer be current, so r
 R(m, t) = \hat{P}(E{=}1 \mid \mathbf{x}_m)\; \hat{P}(V_t{=}1 \mid E{=}1, \mathbf{x}_m, t)
 \end{equation}
 
-Both factors are logistic models over the signal vector $\mathbf{x}_m$; the support model is expected to rely mainly on source, certainty, corroboration and contradiction, and the validity model mainly on recency, volatility, contradiction and the position of $t$ relative to the record's validity interval. Write-side decisions (revision and forgetting) use $R(m) = R(m, t_{now})$, the score at the current time; retrieval uses the time the query refers to. $R(m)$ estimates evidence-based reliability; it does not judge the user's honesty or certify objective truth. A direct user statement is strong evidence of what the user asserted, not proof that it is true. The signals are defined operationally:
+Both factors are logistic models over the signal vector $\mathbf{x}_m$; the support model is expected to rely mainly on source, certainty, corroboration and contradiction, and the validity model mainly on recency, volatility, contradiction and the position of $t$ relative to the record's validity interval. Write-side decisions (revision and forgetting) use $R(m) = R(m, t_{now})$, the score at the current time; retrieval uses the time the query refers to. $R(m)$ estimates evidence-based reliability; it does not judge the user's honesty or certify objective truth. A direct user statement is strong evidence of what the user asserted, not proof that it is true. In the executed system, revision and ranking use the calibrated evidence-support factor as $R(m)$, and temporal applicability is enforced through record status and validity intervals; the validity factor is trained and evaluated as a predictor (RQ1) but not multiplied into the score. The signals are defined operationally:
 
 \begin{itemize}
 \item $S$ (source and evidence type): one-hot encoding of speaker and evidence type, so that assistant-generated content the user never confirmed, as in HaluMem's distractors \cite{halumem}, is separated from explicit user assertions and corrections; this adapts source trustworthiness from truth discovery \cite{truthfinder}.
 \item $C$ (certainty): linguistic certainty of the source statement \cite{real}, from hedging and modal cues scored by the extraction LLM on a three-level scale.
 \item $N$ (independent corroboration): the number of distinct sessions, other than the first, in which the user independently states or confirms the value. Repetitions within one session count once, and assistant turns and system-generated summaries never count, because they echo earlier content, the memory analogue of source dependence \cite{sourcedep}.
-\item $\Delta t$ and $\tau_v$ (recency): time since the last independent confirmation, with a decay constant per volatility class and no decay for static attributes \cite{memorybank}.
-\item $K$ (contradiction): the number of active records with $R \geq 0.5$ that conflict with the record \cite{memconflict,kcsurvey}.
+\item $\Delta t$ (recency): for the validity target, the number of later sessions of the same user after the record, so that older records have had more opportunity to be superseded \cite{memorybank}.
+\item $K$ (contradiction): the number of earlier records that the conflict detector relates to the record as an update or contradiction; for the validity target, the number of later ones \cite{memconflict,kcsurvey}.
+\item $O$ and $\tau_v$ (operation and volatility): whether the statement adds, updates or removes a value, and whether the attribute is static, dynamic or conditional.
 \end{itemize}
 
-\textbf{Volatility assignment.} Volatility is assigned from a fixed attribute ontology, frozen before any test data is used. Fixed-profile attributes such as name, birthplace, family background and education are static; residence, marital status, employment, health, social state and career direction are dynamic; preferences that carry an explicit context are conditional, following MemConflict's profile schema \cite{memconflict}. Slots outside the ontology are classified by the LLM into the three classes, defaulting to dynamic when uncertain, and the agreement of this assignment with MemConflict's conflict-type labels is reported.
+\textbf{Volatility assignment.} Volatility is assigned from a fixed attribute ontology, frozen before any test data is used. Fixed-profile attributes such as name, birthplace, family background and education are static; residence, marital status, employment, health, social state and career direction are dynamic; preferences that carry an explicit context are conditional, following MemConflict's profile schema \cite{memconflict}. Slots outside the ontology default to dynamic, and a stated condition makes a value conditional.
 
-\textbf{Training labels.} HaluMem labels each gold memory point with a source category (secondary, system or interference; a primary value is documented but unused in the Medium split), an update flag and, for each of the 3,122 updates, the original memory it replaces \cite{halumem}. Inspection of the released data shows that interference points are distractors that the assistant mentions but the user does not confirm, and system points are preferences the user states in the opening self-introduction. These source categories describe how a memory point arose; they are not reliability labels and are never used as model inputs, which would leak the annotation into the features. Instead, the two targets are derived from the gold memories, their evidence and their update links. $E = 1$ if a record aligns with a gold memory point that the user's turns establish, and $E = 0$ if it aligns with a distractor or fails evidence verification. Validity labels are tied to a reference time rather than to the record alone. An update link closes the old memory's validity interval at the time of the updating session, so the old memory has $V_t = 0$ for reference times after that point and $V_t = 1$ for reference times inside its interval; the update does not make it invalid for historical questions. Validity training pairs are formed from each supported record and the reference times of the evaluation questions that concern its slot, which in HaluMem are mostly current-state questions asked after the session; where a question refers to an earlier period, the interval is checked against that period. The source signal $S$ is computed by our own extractor from the speaker of the supporting turns, not copied from HaluMem's source field.
+\textbf{Training labels.} HaluMem labels each gold memory point with a source category (secondary, system or interference), an update flag and, for each update, the original memory it replaces \cite{halumem}. Interference points are distractors that the assistant mentions but the user does not confirm. These categories are used only to build labels and never as model inputs; the source signal $S$ is computed by our own extractor from the speaker of the supporting turns. Each extracted HaluMem record is aligned with the gold points of its session by embedding similarity; the alignment threshold (0.59) was chosen on development sessions to maximize agreement with LLM equivalence judgments (75\% agreement). $E = 1$ if a record aligns with a gold point the user established, and $E = 0$ if it aligns with a distractor or is an unaligned assistant-sourced record; unaligned user-sourced records are treated as unresolved and excluded, so that missing annotation is never taken as proof that a memory is false. For records aligned with user-established points, $V = 0$ if the gold point is later replaced by an update and $V = 1$ otherwise. This is a current-time simplification of $V_t$: validity for historical questions is handled by the record status.
 
-\textbf{Matching extracted records.} Because the labels attach to gold memory points rather than to the records our system extracts, each extracted record is aligned with the gold points by embedding similarity followed by an LLM equivalence judgment, as in HaluMem's own extraction evaluation, so that paraphrases such as ``morning work is the user's preferred schedule'' and ``the user prefers working in the morning'' align. Each record receives one of four outcomes, so that missing evidence is never treated as proof that a memory is false. \textbf{Matched} records align with a gold memory point and inherit its labels. Records without a match are verified against their source turns by the NLI model and an LLM judge. A record is \textbf{contradicted} if the source evidence explicitly conflicts with the claim; it is labelled $E = 0$ and counted as a false memory. A record is \textbf{unsupported} if no sufficient evidence supports the claim; it is labelled $E = 0$ and counted as an unsupported memory, but not as a false one. A record is \textbf{unresolved} if the evidence or the annotation is insufficient to decide, including claims that the evidence supports but the gold annotation omits, and cases where the judges disagree. Unresolved records are excluded from training and from error counts, their number is reported, and a random sample of 100 is checked by hand. Contradicted and unsupported counts are reported separately, matching the false and unsupported claim categories of Section 2.3. Every record keeps its verbatim supporting turns and its matching decision (outcome, matched gold point, similarity, judging model and rationale), so that false matches and unresolved cases can be audited later.
+\textbf{Training and calibration protocol.} The protocol follows four rules. (1) Four-fold cross-validation operates only on the 12 development users, with three users per fold and no user's records in both the training and the held-out part of a fold. (2) The L2-regularized logistic models and all decision thresholds are chosen within the development data. (3) Isotonic calibration \cite{calibration} is fitted on the pooled out-of-fold predictions, so calibration never sees test users. (4) The complete configuration, including models, calibration maps, thresholds and prompts, is frozen before the 8 test users are evaluated, once.
 
-\textbf{Training and calibration protocol.} The protocol follows four rules. (1) Four-fold cross-validation operates only on the 12 development users, with three users per fold and no user's records in both the training and the held-out part of a fold. (2) Feature selection, the regularization strength of the L2-regularized logistic models and all decision thresholds are chosen within the development data, using out-of-fold performance. (3) Isotonic calibration \cite{calibration} is fitted on the pooled out-of-fold predictions, so calibration never sees test users. (4) The complete configuration, including models, calibration maps, thresholds and prompts, is frozen and recorded before the 8 test users are evaluated, once. Because 12 development users leave substantial uncertainty, the mean and standard deviation across the four folds are reported for every development metric. The frozen model is also evaluated, without retraining, on MemConflict, whose queries are issued immediately after the conflict-bearing session \cite{memconflict}: superseded dynamic values give $V_t = 0$ at that query time, false static mentions give $E = 0$, and condition-matched values give $E = V_t = 1$.
-
-\textbf{Evaluation.} Reliability is evaluated as a probabilistic predictor of validity, not as factual accuracy, using AUROC, Brier score, precision and recall at the operating threshold, and expected calibration error over $B$ equal-width bins \cite{calibration}:
+\textbf{Evaluation.} Reliability is evaluated as a probabilistic predictor, not as factual accuracy, using AUROC, Brier score and expected calibration error over $B$ equal-width bins \cite{calibration}:
 
 \begin{equation}
 \mathrm{ECE} = \sum_{b=1}^{B} \frac{|B_b|}{n} \left| \mathrm{acc}(B_b) - \mathrm{conf}(B_b) \right|
 \end{equation}
 
-These metrics are reported for the joint score $R(m)$ and separately for the support and validity factors, on two evaluation sets. Because HaluMem's $E = 0$ labels come mostly from assistant-mentioned distractors, statement source alone nearly reproduces the label on all memories, so beating a certainty-only model there would be trivial. H2a therefore compares the full model with a \textbf{source-only} model on all memories. H2b uses the \textbf{user-sourced subset}, memories whose supporting turns are all from the user, so that source is constant; its negatives are user statements found contradicted or unsupported by the four-outcome matching ($E = 0$) and user statements superseded by a later update ($V_t = 0$). On this subset the full model is compared with a certainty-only model that mirrors REAL's confidence \cite{real} and with the best other single-signal model. Class counts are reported, and H2b is confirmatory only if each class has at least 100 test records. H2 is supported only if both parts are.
+Because HaluMem's $E = 0$ labels come mostly from assistant-mentioned distractors, statement source alone nearly reproduces the evidence label, so beating a certainty-only model there would be trivial. The first comparison of RQ1 therefore sets the full evidence model against a \textbf{source-only} model on all memories. The second uses the \textbf{user-sourced subset}, where source is constant, and sets the full validity model against a \textbf{certainty-only} model that mirrors REAL's confidence \cite{real}, and against every other single-signal model. Differences in AUROC are reported with 95\% intervals from a bootstrap over test users; RQ1 is answered positively only if both comparisons favour the full model.
 
 \subsection{Reliability-Gated Memory Revision}
 
-Existing systems revise memory with operation sets such as PASS, REPLACE, APPEND and DELETE \cite{kmu} or ADD, UPDATE, DELETE and NOOP \cite{mem0,memoryr1}, invalidate older facts in favor of newer ones \cite{zep}, keep versions non-destructively \cite{real}, or adjudicate state at write time \cite{stale}. In belief-revision terms these are prioritized operators, in which the new input is always accepted \cite{agm}. The proposed policy is non-prioritized \cite{nonprior}: whether the new input is accepted, held as disputed or rejected depends on its calibrated reliability and on the volatility of the attribute, rather than on recency alone (Table~\ref{tab:policy}).
+Existing systems revise memory with operation sets such as PASS, REPLACE, APPEND and DELETE \cite{kmu} or ADD, UPDATE, DELETE and NOOP \cite{mem0,memoryr1}, invalidate older facts in favor of newer ones \cite{zep}, keep versions non-destructively \cite{real}, or adjudicate state at write time \cite{stale}. In belief-revision terms these are prioritized operators, in which the new input is always accepted \cite{agm}. The proposed policy is non-prioritized \cite{nonprior}: whether the new input is accepted, held as disputed or rejected depends on its calibrated reliability and on the volatility of the attribute, rather than on recency alone (Table~\ref{tab:policy}); Fig.~\ref{fig:revision_flow} shows the decision procedure as executed.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Reliability-Gated Revision Policy}\label{tab:policy}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.086\hsize}X>{\raggedright\arraybackslash\hsize=0.914\hsize}X@{}}
@@ -460,35 +471,47 @@ Unrelated & Add n \\
 \end{tabularx}
 \end{table}
 
-Validity intervals are stored explicitly on every record. Superseding a record closes its interval at the time of the update and changes its status; the record itself is never erased, and each change of status or interval is appended to a per-record history. For example, after a move the record ``lives in Bengaluru'' keeps the interval 2024 to May 2026 with status superseded, and ``lives in Chennai'' is active from May 2026.
+Validity intervals are stored explicitly on every record. Superseding a record closes its interval at the time of the update and changes its status; the record itself is never erased, and each change of status or interval is appended to a per-record history. For example, after a move the record ``lives in Bengaluru'' keeps the interval 2024 to May 2026 with status superseded, and ``lives in Chennai'' is active from May 2026. Fig.~\ref{fig:timeline} illustrates how status and validity intervals decide which records a query can see.
 
-The thresholds $\tau_h > \tau_l$ are selected by the grouped cross-validation of Section 6.5 to minimize the sum of update hallucination and update omission rates, and are never tuned on test users. A disputed record that later gains independent corroboration is re-scored and can supersede the earlier value, so that a genuine change of a usually static attribute is not blocked permanently. Because a conservative policy can avoid false updates by missing legitimate ones, revision is always reported with both error types: HaluMem's update accuracy, update hallucination rate and update omission rate \cite{halumem}, LongMemEval knowledge-update accuracy \cite{longmemeval}, and MemConflict's update-order and conflict-recognition scores \cite{memconflict}.
+The thresholds $\tau_h > \tau_l$ are selected by the grouped cross-validation of Section 6.5 to minimize the sum of update hallucination and update omission rates, and are never tuned on test users; the selected values are $\tau_h = 0.9$ and $\tau_l = 0.2$. A disputed record that the user later restates independently is reactivated, so that a genuine change of a usually static attribute is not blocked permanently. Because a conservative policy can avoid false updates by missing legitimate ones, revision is always reported with both error types: HaluMem's update accuracy, update hallucination rate and update omission rate \cite{halumem}, LongMemEval knowledge-update accuracy \cite{longmemeval}, and MemConflict's update-order and conflict-recognition scores \cite{memconflict}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/revision_flow.pdf}
+\caption{Reliability-gated revision (E1) as executed for each new record $n$ linked to an existing record $m$. Shaded decisions use the calibrated reliability $R(n)$; the baselines B4 and B7 replace them by always superseding or by a certainty threshold.}\label{fig:revision_flow}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/timeline.pdf}
+\caption{Illustrative example of the memory lifecycle. A reliable update supersedes the old residence but keeps it as past, an unconfirmed assistant suggestion stays disputed, and a completed transient state is retired. A current-state query sees only active records, while a historical query also admits superseded records, tagged as past.}\label{fig:timeline}
+\end{figure}
 
 \subsection{Temporal Retrieval and Selective Forgetting}
 
-\textbf{Retrieval.} Selective retrieval is preferred over placing the whole history in context, where models use relevant evidence poorly \cite{lostmiddle}. Candidates are retrieved by a hybrid of dense retrieval \cite{dpr} and BM25 \cite{zep,longmemeval,beir}. For queries with temporal expressions, an LLM extracts a time range that filters candidates, following LongMemEval's time-aware query expansion \cite{longmemeval}. Candidates are then reranked by semantic relevance, evidence reliability and temporal applicability:
+\textbf{Retrieval.} Selective retrieval is preferred over placing the whole history in context, where models use relevant evidence poorly \cite{lostmiddle}. Candidates are retrieved by a hybrid of dense retrieval \cite{dpr} and BM25 \cite{zep,longmemeval,beir}, using only records written before the question is asked, and reranked by semantic relevance, evidence reliability and temporal applicability:
 
 \begin{equation}
 r(m, q, t) = \left[\lambda\, \cos(e_q, e_m) + (1-\lambda)\, \mathrm{BM25}(q, m)\right] \cdot R(m, t)^{\beta} \cdot v(m, t)
 \end{equation}
 
-where $t$ is the time the query refers to (the current time unless the query names an earlier period), and $v(m, t)$ is 1 if the record's status and validity interval make it applicable at $t$, and 0 otherwise. Recency is not rewarded unconditionally: a newer record outranks an older one only through its validity interval and reliability. The parameters $\lambda$ and $\beta$ are tuned on validation data, and the reranker is compared with similarity-only and recency-only reranking. For questions about history or change, such as ``where did I live before?'', superseded and archived records are admitted and labelled as past. A premise check compares facts presupposed by the query with active records and corrects outdated premises \cite{stale,theanine}. The answer is generated with Chain-of-Note reading over JSON-formatted memories \cite{longmemeval}, and the system abstains when no active record supports an answer, in the spirit of CRAG's evidence gating \cite{crag}.
+where $t$ is the time the query refers to and $v(m, t)$ is 1 if the record's status makes it applicable at $t$, and 0 otherwise. Each question's temporal scope (current, historical or unspecified) is assigned by transparent rules: current-state questions see only active and uncertain records, while historical and unspecified questions, such as ``where did I live before?'', also admit superseded records, labelled as past. Recency is not rewarded unconditionally: a newer record outranks an older one only through its status and reliability. The parameters are fixed at $\lambda = 0.7$ and $\beta = 1$, and the top eight records are passed to the reader, each with its date and with tags for past and unconfirmed (low-reliability) records. The reader is instructed to answer only from these memories, to correct outdated premises \cite{stale,theanine} and to abstain when the memories do not contain the answer; an evidence gate in the spirit of CRAG \cite{crag} was tuned on development questions but did not separate answerable from unanswerable questions, so abstention is left to the reader.
 
-\textbf{Forgetting.} Three operations are distinguished. \textbf{Superseding} marks a value as no longer current while keeping it for historical questions, which preserves the context benefit reported by THEANINE \cite{theanine}. \textbf{Archiving} removes a record from default current-state retrieval when its reliability and its usage, measured by a MemoryOS-style heat score \cite{memoryos}, stay below thresholds for a set number of sessions; archived records remain available for historical queries. \textbf{Deletion} physically removes a record only under an explicit policy: after a retention period, or when it reports a completed transient state \cite{kmu}. Low reliability alone never triggers deletion, because an uncertain memory may still be historically relevant. Unlike age-based decay \cite{memorybank} or usage-based eviction \cite{memoryos}, these decisions are governed by validity and reliability. Let $D$ be the set of records retired from current-state use (superseded, archived or deleted) and $O$ the set of records that are truly obsolete according to the benchmark traces. Forgetting precision and recall are
+\textbf{Forgetting.} Forgetting is non-destructive and governed by validity and reliability rather than by age \cite{memorybank} or usage \cite{memoryos}. \textbf{Superseding} marks a value as no longer current while keeping it for historical questions, which preserves the context benefit reported by THEANINE \cite{theanine}. \textbf{Retirement} removes a record from current-state use when a later statement reports a completed transient state \cite{kmu}. \textbf{Disputing} keeps a low-reliability record out of the current state without deleting it. Low reliability alone never deletes a record, because an uncertain memory may still be historically relevant; archiving by a usage score and physical deletion after a retention period are part of the design but were not exercised by the benchmarks. Let $D$ be the set of records retired from current-state use (superseded, archived or deleted) and $O$ the set of records that are truly obsolete according to the benchmark traces. Forgetting precision and recall are
 
 \begin{equation}
 \mathrm{FP} = \frac{|D \cap O|}{|D|}, \qquad \mathrm{FR} = \frac{|D \cap O|}{|O|}
 \end{equation}
 
-and are also reported separately for superseding and deletion. Forgetting precision is distinct from Memora's Forgetting-Aware Memory Accuracy \cite{memora}, which scores answers rather than memory operations:
+where $O$ is taken from HaluMem's update links. Forgetting precision is distinct from Memora's Forgetting-Aware Memory Accuracy \cite{memora}, which scores answers rather than memory operations:
 
 \begin{equation}
 \mathrm{FAMA} = \max\!\left(0,\ \mathrm{MPA} - \lambda_f\,(1 - \mathrm{FAA})\right)
 \end{equation}
 
-where MPA is the fraction of memory-presence criteria satisfied, FAA the fraction of forgetting-absence criteria satisfied, and $\lambda_f$ the share of forgetting criteria for the question. FAMA is computed with the criteria released with each Memora question and Memora's judging protocol, not with a substitute.
+where MPA is the fraction of memory-presence criteria satisfied, FAA the fraction of forgetting-absence criteria satisfied, and $\lambda_f$ the share of forgetting criteria for the question. FAMA is computed with the criteria released with each Memora question, each criterion being checked by the judge model.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Origin of Framework Components and Proposed Extensions}\label{tab:origin}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=0.814\hsize}X>{\raggedright\arraybackslash\hsize=1.114\hsize}X>{\raggedright\arraybackslash\hsize=1.071\hsize}X@{}}
@@ -509,65 +532,61 @@ Evaluation & Benchmarks in Table~\ref{tab:datasets} & Unified multi-benchmark su
 
 \subsection{Baselines, Ablation Studies and Evaluation Metrics}
 
-\textbf{Baselines.} The proposed framework is compared with seven systems: B1, the LLM without persistent memory; B2, full-context reading, reported as a reference only where the history fits in the model's context window \cite{locomo,longmemeval}; B3, plain retrieval-augmented generation over raw conversation turns; B4, the proposed pipeline with newest-wins revision, which isolates the effect of reliability gating; B5, Mem0 \cite{mem0}; B6, A-MEM \cite{amem}, a structured memory system; and B7, a REAL-style variant of the proposed pipeline \cite{real}, with certainty-only confidence, validity intervals and cardinality-aware non-destructive versioning, which isolates what multi-signal calibrated reliability adds beyond the closest published design. All systems share the same answer LLM, embedding model, prompts and retrieved-context token budget; Mem0 and A-MEM are run with the same local model through an OpenAI-compatible endpoint, and any deviation forced by an external system's interface is recorded. Where an external system is too costly to run in full \cite{halumem}, it is evaluated on a fixed subset. Zep \cite{zep} is attempted with the local model and reported only if it runs under the shared settings, and CUPMEM \cite{stale} is re-implemented only if its code is released. Published results are cited for context only, because they use different models. An oracle-memory reference (O), in which the answer model reads the gold evidence, gives an upper bound for the 8B reader and separates memory errors from reader errors.
+\textbf{Baselines.} The proposed framework (E1) is compared with four systems and one reference: B1, the LLM without persistent memory; B3, plain retrieval-augmented generation over raw conversation turns; B4, the same pipeline with newest-wins revision, which isolates the effect of reliability gating; and B7, a REAL-style variant of the same pipeline \cite{real}, with certainty-only confidence, validity intervals and cardinality-aware non-destructive versioning, which isolates what multi-signal calibrated reliability adds beyond the closest published design. All systems share the same answer LLM, embedding model, prompts, extracted records, conflict decisions and number of retrieved records. An oracle reference (O), in which the answer model reads the gold evidence, gives an upper bound for the 4B reader and separates memory errors from reader errors. Full-context reading, Mem0 \cite{mem0} and A-MEM \cite{amem} could not be run within the compute budget; published results are not compared because they use different models.
 
-\textbf{Ablations.} Starting from the full framework (E1), single components are removed or replaced: E2 removes reliability scoring; E3 replaces reliability gating with newest-wins revision; E4 removes validity intervals and time-aware retrieval; E5 removes selective forgetting; and E6 replaces the staged conflict detector with LLM-only detection, to measure the cost saving of the staged pipeline. A further variant replaces validity-based forgetting with time-decay forgetting \cite{memorybank}.
+\textbf{Ablations.} Starting from E1, single components are removed or replaced: E2 removes reliability scoring from revision and ranking; E4 removes validity intervals, so superseded records are retrieved without a past label; E5 removes selective forgetting, so retired records stay in current-state retrieval; E7 replaces validity-based forgetting with time-decay forgetting \cite{memorybank} (90-day decay of the ranking score); and T3 evaluates validity only at the current time, so historical questions cannot use superseded records. Replacing the staged detector with LLM-only detection is evaluated on the labelled pairs.
 
-\textbf{Temporal reliability ablation.} A second set of configurations separates the contribution of evidence reliability from that of temporal reasoning: T1 uses the full two-stage reliability with query-time validity; T2 uses evidence support only, without temporal validity; T3 uses the full two-stage reliability but evaluates validity only at the current time, so historical questions cannot use superseded records; and T4 replaces reliability with recency-based revision while keeping query-time validity. Comparing T1 with T2 and T3 isolates temporal reasoning, comparing T1 with T4 isolates evidence reliability, and results are reported separately for current-state and historical questions.
+\textbf{Metrics.} Table~\ref{tab:metrics} maps every required metric to its computation and benchmark. Metrics are grouped as primary quantitative metrics that answer the research questions, secondary metrics (response coherence and exploratory user satisfaction), and efficiency metrics. Retrieval relevance is defined per benchmark, because the gold evidence differs: evidence turns in LoCoMo, evidence sessions in LongMemEval, and gold memory points in HaluMem. MemConflict questions carry no evidence links and are not used for retrieval metrics. As in heterogeneous retrieval benchmarks, where results differ widely across datasets \cite{beir}, retrieval results are therefore reported per benchmark and never averaged across benchmarks.
 
-\textbf{Metrics.} Table~\ref{tab:metrics} maps every required metric to its computation and benchmark. Metrics are grouped as primary quantitative metrics that test the hypotheses, secondary metrics (response coherence and exploratory user satisfaction), and efficiency metrics. Retrieval relevance is defined per benchmark, because the gold evidence differs: evidence turns in LoCoMo, evidence sessions in LongMemEval, and gold memory points in HaluMem. MemConflict questions carry no evidence links and are not used for retrieval metrics. As in heterogeneous retrieval benchmarks, where results differ widely across datasets \cite{beir}, retrieval results are therefore reported per benchmark and never averaged across benchmarks.
-
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Evaluation Metrics, Computation and Benchmarks}\label{tab:metrics}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=0.634\hsize}X>{\raggedright\arraybackslash\hsize=0.775\hsize}X>{\raggedright\arraybackslash\hsize=1.796\hsize}X>{\raggedright\arraybackslash\hsize=1.303\hsize}X>{\raggedright\arraybackslash\hsize=0.493\hsize}X@{}}
 \toprule
 Category & Metric & Computation & Benchmark & Role \\
 \midrule
-Memory quality & Retrieval precision & Gold evidence units retrieved / units retrieved, at K = 5, 10 & LoCoMo (turns), LongMemEval (sessions), HaluMem (memory points) & Primary \\
-Memory quality & Retrieval recall & Gold evidence units retrieved / all gold units; NDCG@K & As above & Primary \\
-Memory quality & Memory reliability score & AUROC, Brier, ECE (5), precision/recall at threshold, against held-out validity labels & HaluMem test users, MemConflict & Primary \\
-Memory quality & Conflict detection accuracy & Accuracy, macro-F1 and per-type F1 on labelled pairs; conflict-recognition and update-order scores & MemConflict, HaluMem, FactConsolidation & Primary \\
-Memory quality & Memory revision accuracy & Update accuracy; false updates and missed updates reported separately & HaluMem, LongMemEval & Primary \\
-Memory quality & Selective forgetting precision & FP and FR (7), by operation; official FAMA (8) as supporting metric & Memora, HaluMem & Primary \\
-LLM performance & Factual accuracy & Correct answers / answerable questions (LLM judge, checked by exact match / F1); abstention reported separately & LoCoMo, LongMemEval, HaluMem & Primary \\
-LLM performance & Hallucination rate & HR in (3) with stale, false and unsupported counts; claims extracted and verified by the judge; question-level ground truth from the benchmarks; judge validated on 150 answers & HaluMem, MemConflict, LoCoMo adversarial, LongMemEval abstention & Primary (judge-scored) \\
-LLM performance & Contextual consistency & Answers not contradicting applicable history, scored by the contradiction detector as in DECODE, validated on a manual sample & LoCoMo & Primary \\
-LLM performance & Personalization accuracy & Correct current-profile choices / personalization questions, by query type & PersonaMem, LongMemEval preference & Primary \\
-LLM performance & Response coherence & 1--5 rubric (Section 6.8); LLM judge validated on a 100-response human sample & Sampled responses & Secondary \\
-LLM performance & User satisfaction score & Mean 1--5 rating in the real-user memory study & Real-user study & Secondary \\
-System performance & Retrieval latency & p50 and p95 search time, reported separately from generation time & All & Efficiency \\
-System performance & Memory storage efficiency & Records and bytes per 1,000 input tokens; compression ratio; tokens injected per answer & All & Efficiency \\
-System performance & Computational overhead & LLM calls, tokens, time and cost, separately for ingestion and queries & All & Efficiency \\
-System performance & Scalability & Memory size, latency, cost and accuracy versus history length, with fixed model and hardware & FactConsolidation 6K--262K, PersonaMem 32K--128K, LongMemEval S/M & Efficiency \\
+Memory quality & Retrieval precision & Gold evidence units among the top 5 retrieved records (P@5) & LoCoMo (turns), HaluMem (memory points), LongMemEval (sessions) & Primary \\
+Memory quality & Retrieval recall & Gold evidence units retrieved in the top 5 and top 8 / all gold units & As above & Primary \\
+Memory quality & Memory reliability score & AUROC, Brier score and ECE (5) against held-out labels & HaluMem test users & Primary \\
+Memory quality & Conflict detection accuracy & Accuracy, macro-F1 and per-relation F1 on labelled pairs; binary conflict F1 & MemConflict, HaluMem & Primary \\
+Memory quality & Memory revision accuracy & Update accuracy; false updates (update hallucination) and missed updates reported separately & HaluMem & Primary \\
+Memory quality & Selective forgetting precision & FP and FR (7); FAMA (8) as answer-level forgetting metric & HaluMem, Memora & Primary \\
+LLM performance & Factual accuracy & Correct answers / questions, by rules where possible and otherwise by the LLM judge; abstention reported separately & HaluMem, MemConflict, LongMemEval, LoCoMo & Primary \\
+LLM performance & Hallucination rate & HR in (3) with stale, false and unsupported claims, decided by the judge against the gold answer & HaluMem, MemConflict, LongMemEval, LoCoMo, Memora & Primary (judge-scored) \\
+LLM performance & Contextual consistency & Share of answers that do not contradict the user's applicable history, judged against the gold evidence & LoCoMo, HaluMem & Primary \\
+LLM performance & Personalization accuracy & Correct choices / personalization questions & PersonaMem, LongMemEval preference & Primary \\
+LLM performance & Response coherence & 1--5 rubric scored by the judge & 60 sampled responses & Secondary \\
+LLM performance & User satisfaction score & Mean 1--5 rating in a real-user study & Not conducted & Secondary \\
+System performance & Retrieval latency & p50 and p95 search time, separate from generation time & All & Efficiency \\
+System performance & Memory storage efficiency & Records per 1,000 input tokens; ratio of input to stored characters & All & Efficiency \\
+System performance & Computational overhead & LLM calls, tokens and GPU time per step, separately for writing and answering & All & Efficiency \\
+System performance & Scalability & Accuracy, memory size and search time versus history length & FactConsolidation 6K--64K & Efficiency \\
 \botrule
 \end{tabularx}
 \end{table}
 
-The hallucination metric adapts FActScore's atomic-claim decomposition \cite{factscore} and evidence-based claim verification \cite{fever}, but the knowledge source is the user's time-valid conversation evidence rather than an external corpus; it is therefore reported as memory-grounded atomic factual precision and not as FActScore. The benchmarks fix which questions probe unsupported, false and stale claims, but the decision for each claim is made by the judge, so the hallucination rate is judge-scored rather than computed directly from ground truth. The judge is validated on 150 hand-labelled answers stratified by benchmark and error type, and H1 is tested only if Cohen's kappa is at least 0.7.
+The hallucination metric adapts FActScore's atomic-claim decomposition \cite{factscore} and evidence-based claim verification \cite{fever}, but the knowledge source is the user's time-valid conversation evidence rather than an external corpus. The benchmarks fix which questions probe unsupported, false and stale claims, but the decision for each answer is made by deterministic rules where possible (abstention questions, multiple choice, short gold answers) and otherwise by the judge, so the hallucination rate is judge-scored rather than computed directly from ground truth. Of 7,776 scored answers, 1,431 needed the judge. A sample of 150 judged answers, stratified by benchmark and outcome, has been prepared for human labelling; until agreement (Cohen's kappa) is measured, judge-scored results are reported as provisional.
 
-\textbf{Response coherence.} Responses are rated on a five-point scale: 1, incoherent or self-contradictory; 2, poorly structured with major inconsistencies; 3, understandable with some inconsistencies; 4, coherent and logically structured; 5, fully coherent, consistent and well structured. The same rubric is applied to all systems by an LLM judge \cite{llmjudge}, and a 100-response sample is rated by two human annotators to validate the judge.
+\textbf{Response coherence.} Responses are rated on a five-point scale: 1, incoherent or self-contradictory; 2, poorly structured with major inconsistencies; 3, understandable with some inconsistencies; 4, coherent and logically structured; 5, fully coherent, consistent and well structured. The same rubric is applied to all systems by the LLM judge \cite{llmjudge}.
 
-\textbf{External validity.} The benchmarks are synthetic or persona-generated, so two checks use conversations not generated by an LLM. In a real-user memory study, subject to institutional ethics approval and informed consent, 12--15 participants each hold six sessions over two to three weeks with an assistant running the full framework, about their own plans, routines and preferences; all processing is local, so conversations never leave the machine. Each transcript is replayed offline into B4 and B7, so all three systems see identical input. Participants then label every stored memory, shown shuffled and without system names, as correct and current, outdated, never said or wrong, and write ten questions about their own history with true answers, including at least three about something that changed; they mark each system's answers as correct, outdated, wrong or unsupported. This gives forgetting precision, factual accuracy and hallucination rate on real conversations with the participant as ground truth, and user-satisfaction ratings on 1--5 scales for relevance to history, correctness of remembered information, personalization and overall satisfaction \cite{memsurvey,kmu}. The study is reported with paired differences and cluster-bootstrap intervals over participants as a check on the direction of the effects, not as a confirmatory test. In addition, 100 sessions of the Multi-Session Chat corpus \cite{msc}, written by human crowdworkers, are passed through the extractor and annotated by two people, giving extraction precision and a fabrication rate on human-written dialogue.
-
-\textbf{Model-scale check.} To test whether the conclusions depend on model size, E1, B4 and the oracle reference are re-run end to end with Qwen3--8B on 300 HaluMem test questions, and the direction and size of the differences are compared with the 4B results.
+\textbf{External validity.} The benchmarks are synthetic or persona-generated. A real-user study was designed, subject to institutional ethics approval and informed consent: 12--15 participants each hold six sessions over two to three weeks with an assistant running the framework, all processing stays on the local machine, each transcript is replayed into B4 and B7, and participants label their stored memories and the systems' answers and rate satisfaction on 1--5 scales \cite{memsurvey,kmu}. An extraction check on 100 human-written sessions of Multi-Session Chat \cite{msc} and a model-scale check with an 8B reader were also designed. None of these three checks was run for this paper; they are the main items of future work.
 
 \subsection{Statistical Testing, Reproducibility and Cost Analysis}
 
-\textbf{Statistical testing.} Paired binary correctness of two systems on the same questions is compared with McNemar's test \cite{supersede}, reporting the discordant-pair odds ratio as the effect size. Differences in metrics are reported with 95\% confidence intervals from a cluster bootstrap that resamples users (HaluMem, MemConflict), personas (Memora), conversations (LoCoMo) or question histories (LongMemEval), because questions from the same history are correlated. The bootstrap uses 1,000 resamples and is increased if interval endpoints vary by more than 0.5 points across reruns. The Holm correction is applied across ablation comparisons, and results are reported per benchmark rather than as a single average. For H1, the confirmatory test is a stratified McNemar (Cochran-Mantel-Haenszel) test with benchmark as stratum over HaluMem, MemConflict and LongMemEval, and H1 is supported only if the effect points the same way on each benchmark; the minimum detectable difference on this set is estimated by simulation on development data before the freeze. For H2, a secondary cross-fitted analysis refits the numeric reliability model inside five user-grouped outer folds over all 20 HaluMem users. Agreement between the LLM judge and human annotators is measured with Cohen's kappa for binary correctness and weighted kappa for the ordinal coherence scale, because LLM judges can overestimate factual support \cite{factscore} and show position, verbosity and self-enhancement biases, even though strong judges agree with human preferences in over 80\% of cases \cite{llmjudge}.
+\textbf{Statistical testing.} Paired binary correctness or hallucination of two systems on the same questions is compared with McNemar's test \cite{supersede}, reporting the numbers of discordant answers. Differences in metrics are reported with 95\% confidence intervals from a cluster bootstrap that resamples users (HaluMem, MemConflict), personas (Memora), conversations (LoCoMo) or question histories (LongMemEval), because questions from the same history are correlated, with 1,000 resamples. The Holm correction is applied across ablation comparisons, and results are reported per benchmark rather than as a single average. For the answer-level comparison of RQ5, a stratified McNemar (Cochran-Mantel-Haenszel) test with benchmark as stratum is also applied over HaluMem, MemConflict and LongMemEval, and an effect is accepted only if it points the same way on each benchmark. Accuracy is checked for non-inferiority with a margin of 2 points. For RQ1, AUROC differences use a paired bootstrap over test users.
 
-\textbf{Models and hardware.} All models are open and run locally on one laptop with an 8 GB RTX 5060 GPU, a 13th-generation Intel Core i7 HX processor and 16 GB of RAM. Qwen3--4B (4-bit) is the answer and write-path model; Gemma-3--4B (4-bit), from a different model family, is the judge, which avoids self-grading bias \cite{supersede,llmjudge}; Phi-4-mini is a second judge used only to check agreement. LLMs are used only for semantic steps (extraction, ambiguous conflicts, answering and judging what deterministic scoring cannot decide); temporal logic, reliability scoring, revision, retrieval and forgetting are deterministic code. Only one LLM is loaded at a time, so generation and judging run as separate phases over a shared call cache.
+\textbf{Models and hardware.} All models are open and run locally on one laptop with an 8 GB RTX 5060 GPU, a 13th-generation Intel Core i7 HX processor and 16 GB of RAM. Qwen3-4B (4-bit) is the answer and write-path model; Gemma-3-4B (4-bit), from a different model family, is the judge, which avoids self-grading bias \cite{supersede,llmjudge}. LLMs are used only for semantic steps (extraction, ambiguous conflicts, answering and judging what deterministic scoring cannot decide); temporal logic, reliability scoring, revision, retrieval and forgetting are deterministic code. Only one LLM is loaded at a time, so generation and judging run as separate phases over a shared call cache.
 
 \textbf{Reproducibility.} Model files, quantization and server versions are pinned, generation uses temperature 0, every LLM call is cached, and configurations, prompts, subset identifiers and random seeds are versioned with the code and the dataset manifest. Memory stores are built once per write configuration and reused for read-side ablations.
 
-\textbf{Cost and scalability.} For every system the harness logs search latency and end-to-end latency (p50, p95), LLM calls, input and output tokens per write and per query, write time per session, and the number and size of stored records. Scalability (RQ5) is measured as the growth of these quantities and of accuracy with history length, with model and hardware fixed: 6K to 262K tokens in FactConsolidation \cite{mab}, 32K to 128K tokens in PersonaMem \cite{personamem} and the S to M settings of LongMemEval \cite{longmemeval}. Ingestion cost is reported separately from query cost because writing dominates the cost of existing systems \cite{halumem,memconflict}. Because all models are local, cost is measured in GPU-hours. Conflicts are adjudicated once and shared by all revision policies, every LLM call is cached by prompt, and tuning uses write-side and retrieval metrics that need no answering, so the executed study fits in about 24 GPU-hours on fixed benchmark subsets; a pilot replaces this estimate with measured values before the full run.
+\textbf{Cost and scalability.} For every system the harness logs search latency (p50, p95), LLM calls, input and output tokens and GPU time per step, and the number and size of stored records. Scalability is measured as the growth of accuracy, memory size and search time with history length on FactConsolidation at 6K, 32K and 64K tokens \cite{mab}. Writing is reported separately from answering because writing dominates the cost of existing systems \cite{halumem,memconflict}. Conflicts are adjudicated once and shared by all revision policies, every LLM call is cached by prompt, and tuning uses write-side and retrieval metrics that need no answering.
 
 
 \section{Results and Discussion}\label{sec:results-and-discussion}
 
-The study was executed with Qwen3--4B (extraction, adjudication, answering) and Gemma-3--4B (judge) on a single 8 GB laptop GPU within a 10-hour budget. The main comparison used 1,000 questions: 350 from the 8 locked HaluMem test users, 250 from the 24 MemConflict test users, 150 from LongMemEval, 150 from LoCoMo and 100 from Memora; ablations used 300 of them. Thresholds were tuned on development users only (tau\_h = 0.9, tau\_l = 0.2).
+The study was executed with Qwen3-4B (extraction, adjudication, answering) and Gemma-3-4B (judge) on one 8 GB laptop GPU. Extraction processed 4,705 sessions into 44,172 records (9.4 per session). The main comparison used 1,000 test questions and the ablations 300 of them; 7,776 answers were generated and scored. Results are reported per benchmark (Table~\ref{tab:results} and Fig.~\ref{fig:main_results}), and each research question is answered in turn.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \caption{Main Results per Benchmark (Accuracy / Hallucination Rate)}\label{tab:results}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.288\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X>{\raggedright\arraybackslash\hsize=0.952\hsize}X@{}}
@@ -578,25 +597,131 @@ HaluMem (350) & 0.263 / 0.000 & 0.694 / 0.006 & 0.671 / 0.011 & 0.669 / 0.017 & 
 MemConflict (250) & 0.000 / 0.000 & 0.460 / 0.040 & 0.432 / 0.060 & 0.408 / 0.068 & 0.464 / 0.064 & - \\
 LongMemEval (150) & 0.127 / 0.000 & 0.527 / 0.027 & 0.407 / 0.013 & 0.367 / 0.020 & 0.400 / 0.013 & 0.633 / 0.027 \\
 LoCoMo (150) & 0.647 / 0.000 & 0.667 / 0.147 & 0.693 / 0.067 & 0.647 / 0.080 & 0.693 / 0.067 & 0.797 / 0.095 \\
-Memora (100, FAMA) & 0.142 / 0.040 & 0.349 / 0.260 & 0.246 / 0.340 & 0.277 / 0.350 & 0.242 / 0.350 & - \\
+Memora (100) & 0.142 / 0.040 & 0.349 / 0.260 & 0.246 / 0.340 & 0.277 / 0.350 & 0.242 / 0.350 & - \\
 \botrule
 \end{tabularx}
 \end{table}
 
-\textbf{H1.} At the answer level, reliability-gated revision did not reduce hallucination relative to newest-wins revision: the stratified test over HaluMem, MemConflict and LongMemEval found 2 answers in which E1 hallucinated less and 3 in which it hallucinated more (p = 0.81). Against the REAL-style baseline the direction favoured E1 (12 vs. 8 discordant answers, p = 0.25), and E1 was more accurate on MemConflict (+5.6 points, 95\% CI [+1.5, +9.7]) and LoCoMo (+4.7 points, [+0.8, +8.3]); against B4 it was more accurate on MemConflict (+3.2 points, [+0.4, +6.1]). At the memory level the gate worked as intended: on the HaluMem test users the false-update rate was 0.069 for E1 against 0.101 for B4 and E2 and 0.119 for B7, at similar update accuracy. The two levels disagree because 85\% of E1's answer prompts were identical to B4's, the 4B reader abstained on about half of the HaluMem questions, and answer-level hallucination was rare for every system.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/main_results.pdf}
+\caption{Accuracy (a) and hallucination rate (b) per benchmark for every configuration on the 1,000 main test questions. The oracle (O) reads the gold evidence; n/a marks benchmarks without evidence annotations.}\label{fig:main_results}
+\end{figure}
 
-\textbf{H2.} The multi-signal reliability model was supported on the 8 test users: AUROC 0.655 against 0.608 for statement source alone (+0.047, [+0.027, +0.067]); on user-sourced memories, where source cannot discriminate, the validity model reached 0.743 against 0.523 for linguistic certainty alone (+0.222, [+0.152, +0.288]), with expected calibration error 0.011 after isotonic calibration.
+\subsection{RQ1: Multi-Signal Reliability}
 
-\textbf{H3 and H4.} Removing validity intervals (E4) or restricting validity to the current time (T3) did not change accuracy on temporal and update questions (0.423 vs. 0.413 and 0.402). On Memora, validity-based forgetting matched no forgetting (FAMA 0.208) and was below time-decay forgetting (0.247), but time decay reduced accuracy on the other benchmarks from 0.538 to 0.350. Neither hypothesis was supported.
+On the 8 locked HaluMem test users, the full evidence-support model reached AUROC 0.655 against 0.608 for statement source alone, a gain of 0.047 (95\% CI [0.027, 0.067]). On user-sourced memories, where source cannot discriminate, the validity model reached 0.743 against 0.523 for linguistic certainty alone, a gain of 0.222 ([0.152, 0.288]); the strongest single signal there was recency (0.733), and corroboration, contradiction and volatility alone reached 0.58--0.64. After isotonic calibration the expected calibration error was 0.011 for evidence support and 0.005 for validity. Both comparisons favour the full model, so the answer to RQ1 is positive: combining signals estimates reliability better than any single signal, and certainty, the basis of REAL's confidence, is nearly uninformative about validity. The absolute AUROCs are moderate because the labels come from embedding alignment with 75\% agreement with LLM judgments. Fig.~\ref{fig:reliability} shows the comparison by signal and the calibration of the evidence score.
 
-\textbf{Conflict detection and cost.} On 750 labelled pairs, an LLM-only detector reached binary conflict F1 0.913, the staged detector 0.785 with 64\% of the LLM calls, and NLI alone 0.725. Extraction recalled 43\% of HaluMem's gold memories with 66\% target precision and resisted 82\% of planted distractors. Extraction dominated computation (about 45\% of LLM time), followed by answering and pair adjudication; retrieval took 1.8 ms (median).
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/reliability.pdf}
+\caption{Reliability model on the 8 locked HaluMem test users. (a) Evidence support on all memories; (b) validity on user-sourced memories, where statement source is constant; dotted lines mark chance. (c) Calibration of the evidence score after isotonic calibration, with the number of records per bin.}\label{fig:reliability}
+\end{figure}
 
-\textbf{Limitations.} The study used 4B models, reduced question samples and a single judge that has not yet been validated against human labels; Mem0, A-MEM, full-context reading, the model-size check and the real-user study were not run within the time budget. Extraction recall (0.43) bounds every memory-based system: the oracle condition shows the reader alone reaches 0.76 on HaluMem.
+\subsection{RQ2: Conflict Detection and Reliability-Gated Revision}
+
+On 750 labelled pairs (Fig.~\ref{fig:conflicts}), LLM-only detection was the most accurate (binary conflict F1 0.913, four-class macro-F1 0.555), the staged detector reached 0.785 and 0.461 while sending 64\% of pairs to the LLM, and NLI alone reached 0.725 and 0.324. Staging therefore saves a third of the adjudication cost at a loss of accuracy, mainly by labelling genuine updates as compatible additional information. Static contradictions were recognized with precision 0.97 but recall 0.55, and updates were the hardest relation (F1 0.46). In the main run, 30,055 candidate pairs were found, 74\% of which were decided without the LLM (Fig.~\ref{fig:detector}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/conflicts.pdf}
+\caption{Conflict detection on 750 labelled pairs. (a) The three detectors compared; the last group is the share of pairs that needed the LLM. (b) Per-relation precision, recall and F1 of the staged detector; no conditional pairs could be built.}\label{fig:conflicts}
+\end{figure}
+
+\begin{table}[!htbp]
+\caption{Revision and Forgetting on the HaluMem Test Users (64 Gold Updates)}\label{tab:revision}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.581\hsize}X>{\raggedright\arraybackslash\hsize=0.903\hsize}X>{\raggedright\arraybackslash\hsize=0.903\hsize}X>{\raggedright\arraybackslash\hsize=0.903\hsize}X>{\raggedright\arraybackslash\hsize=0.903\hsize}X>{\raggedright\arraybackslash\hsize=0.903\hsize}X>{\raggedright\arraybackslash\hsize=0.903\hsize}X@{}}
+\toprule
+Policy & Update accuracy & False-update rate & Missed updates & Supersessions & Forgetting precision & Forgetting recall \\
+\midrule
+E1 reliability-gated & 0.250 & 0.069 & 0.688 & 379 & 0.053 & 0.256 \\
+E2 without reliability & 0.266 & 0.101 & 0.672 & 447 & 0.047 & 0.269 \\
+B4 newest-wins & 0.266 & 0.101 & 0.672 & 454 & 0.046 & 0.269 \\
+B7 REAL-style & 0.203 & 0.119 & 0.734 & 176 & 0.080 & 0.179 \\
+\botrule
+\end{tabularx}
+\end{table}
+
+Reliability gating gave the lowest false-update rate: 0.069 for E1 against 0.101 for newest-wins and for E1 without reliability, and 0.119 for the REAL-style policy (Table~\ref{tab:revision}, Fig.~\ref{fig:revision}), that is, about a third fewer false overwrites than newest-wins at a similar update accuracy (0.250 against 0.266). The certainty-gated policy superseded far fewer records but missed more updates. Update accuracy is low for every policy because both the old and the new memory must first be extracted and linked, and extraction recalled only 43\% of HaluMem's gold memories (target precision 0.66; 82\% of planted distractors were not stored as user facts). RQ2 is therefore answered positively at the level of the memory store, with the staged detector as a cost trade-off rather than an accuracy gain.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/revision.pdf}
+\caption{Revision on the HaluMem test users. (a) False-update rate, update accuracy and forgetting precision per policy; (b) number of records superseded. Reliability gating makes fewer and more accurate supersessions than newest-wins.}\label{fig:revision}
+\end{figure}
+
+\subsection{RQ3: Temporal Validity}
+
+On the 88 temporal, update and historical questions of the ablation set, E1 reached accuracy 0.423, against 0.413 without validity intervals (E4; McNemar p = 1.0) and 0.402 when validity was evaluated only at the current time (T3; p = 0.69). Over all 240 ablation questions the differences were at most 1.3 points and not significant after Holm correction. Temporal validity modelling therefore had no measurable effect on time-dependent answers in this setting; with 21\% of questions historical and a reader that abstains often, the sample gives little room for an effect to appear (Fig.~\ref{fig:ablations}b).
+
+\subsection{RQ4: Selective Forgetting}
+
+On 60 Memora questions, validity-based forgetting matched no forgetting (FAMA 0.208 for E1 and E5) and was below time-decay forgetting (E7, 0.247; difference -0.039, [-0.069, -0.009]). Time decay, however, reduced accuracy on the other benchmarks from 0.538 to 0.350, the only ablation that remained significant after Holm correction. Forgetting precision on HaluMem was low for all policies (0.05--0.08), because most retired records are not the ones HaluMem marks as obsolete. Validity-based forgetting thus avoided the accuracy loss of time decay but did not reduce reliance on obsolete memories, so RQ4 is answered negatively (Fig.~\ref{fig:ablations}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ablations.pdf}
+\caption{Ablations. (a) Accuracy of E1 and each variant on the 240 scored ablation questions; only time decay (E7) differs significantly after Holm correction. (b) Temporal, update and historical questions (RQ3). (c) Memora FAMA for validity-based forgetting, no forgetting and time decay (RQ4).}\label{fig:ablations}
+\end{figure}
+
+\subsection{RQ5: Downstream Effect and Cost}
+
+At the answer level, reliability gating did not reduce hallucination relative to newest-wins revision: the stratified test over HaluMem, MemConflict and LongMemEval found 2 answers in which E1 hallucinated less and 3 in which it hallucinated more (p = 0.81). Against the REAL-style baseline the direction favoured E1 (12 against 8 discordant answers, p = 0.25). E1 was more accurate than B4 on MemConflict (+3.2 points, [+0.4, +6.1]) and than B7 on MemConflict (+5.6, [+1.5, +9.7]) and LoCoMo (+4.7, [+0.8, +8.3]), and non-inferior to B4 elsewhere except on LongMemEval, where the interval touched the 2-point margin. Table~\ref{tab:secondary} lists the other metrics.
+
+\begin{table}[!htbp]
+\caption{Secondary LLM and System Metrics}\label{tab:secondary}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=1.600\hsize}X>{\raggedright\arraybackslash\hsize=0.800\hsize}X>{\raggedright\arraybackslash\hsize=0.800\hsize}X>{\raggedright\arraybackslash\hsize=0.800\hsize}X@{}}
+\toprule
+Metric & E1 proposed & B4 newest-wins & B7 REAL-style \\
+\midrule
+Contextual consistency & 0.803 & 0.800 & 0.763 \\
+Response coherence (1--5, 60 answers) & 4.52 & 4.45 & - \\
+Personalization: PersonaMem / LongMemEval preferences & 0.50 / 0.583 & 0.50 / 0.583 & - / 0.50 \\
+Retrieval precision P@5: LoCoMo / HaluMem & 0.083 / 0.093 & 0.081 / 0.093 & 0.073 / 0.088 \\
+Retrieval recall R@8: LoCoMo / HaluMem & 0.346 / 0.261 & 0.346 / 0.261 & 0.304 / 0.261 \\
+Retrieval latency p50 / p95 (ms) & 3 / 6 & 3 / 9 & 3 / 6 \\
+Scalability, accuracy at 6K / 32K / 64K tokens & 0.875 / 1.00 / 0.70 & 0.875 / 1.00 / 0.70 & - \\
+Scalability, search time at 6K / 32K / 64K (ms) & 1.0 / 6.5 / 9.6 & 2.0 / 7.7 / 10.5 & - \\
+\botrule
+\end{tabularx}
+\end{table}
+
+Storage was compact: on HaluMem the framework stored 2.9 records per 1,000 input tokens, and the stored text was 20 times smaller than the conversation. The whole study used 12.8 hours of summed LLM request time, of which extraction took 5.7 hours (45\%), pair adjudication 2.7, answering 3.4 and judging 0.9; reliability scoring, revision and retrieval run on the CPU in milliseconds. User satisfaction was not measured, because it requires the real-user study. Fig.~\ref{fig:scaling_cost} shows scaling with history length and the cost by step.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/scaling_cost.pdf}
+\caption{Scalability and cost. (a) Accuracy and (b) median search time on FactConsolidation at 6K, 32K and 64K tokens, with the number of stored records; (c) summed LLM request time of the whole study by pipeline step.}\label{fig:scaling_cost}
+\end{figure}
+
+\subsection{Discussion}
+
+Table~\ref{tab:rqsummary} summarizes the answers. The framework improves the memory store, which is where memory-induced hallucinations originate \cite{halumem}: the reliability estimate is more accurate and better calibrated than the confidence used by the closest system, and gating prevents about a third of false overwrites. These gains rarely reached the final answers, for three measurable reasons. First, 85\% of E1's answer prompts were identical to B4's, because the policies differ only on a minority of conflicts and the top eight retrieved records usually coincide. Second, the 4B reader abstained on about half of the HaluMem questions, which kept hallucination near 1\% for every memory system and left little to reduce. Third, extraction recall (0.43) bounds every memory-based system: raw-turn retrieval (B3) was as accurate or more accurate on HaluMem and LongMemEval, and the oracle reached 0.76 on HaluMem against 0.67 for the memory systems.
+
+\begin{table}[!htbp]
+\caption{Summary of Answers to the Research Questions}\label{tab:rqsummary}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=0.766\hsize}X>{\raggedright\arraybackslash\hsize=1.468\hsize}X>{\raggedright\arraybackslash\hsize=0.766\hsize}X@{}}
+\toprule
+Research question & Key evidence & Answer \\
+\midrule
+RQ1 Multi-signal reliability & AUROC +0.047 over source; +0.222 over certainty on user-sourced memories; ECE 0.011 & Demonstrated \\
+RQ2 Conflict detection and revision & False updates 0.069 vs. 0.101 (newest-wins); staged detector F1 0.785 vs. 0.913 LLM-only & Demonstrated at memory level; staging trades accuracy for cost \\
+RQ3 Temporal validity & 0.423 vs. 0.413 (E4) and 0.402 (T3), not significant & Not demonstrated \\
+RQ4 Selective forgetting & FAMA 0.208 = no forgetting; time decay 0.247 but -19 accuracy points elsewhere & Not demonstrated \\
+RQ5 Downstream effect and cost & Hallucination unchanged (p = 0.81); accuracy +3.2 on MemConflict; search 3 ms & Not demonstrated for hallucination; low overhead \\
+\botrule
+\end{tabularx}
+\end{table}
+
+\textbf{Limitations.} The study used 4B models, reduced question samples and a single judge whose agreement with human labels has not yet been measured, so the judge-scored metrics are provisional. Full-context reading, Mem0, A-MEM, the 8B model-scale check, the human-written Multi-Session Chat check and the real-user study were not run within the compute budget, conditional conflicts were not evaluated, and the validity labels use a current-time simplification. The benchmarks are synthetic or persona-generated, so the results may not transfer directly to real users.
 
 
 \section{Conclusion}\label{sec:conclusion}
 
-This work operationalized memory reliability for conversational agents as calibrated, time-aware truth discovery and used it to gate memory revision. The reliability score itself was predictive and well calibrated, and gating cut false memory overwrites by about a third; with a 4B reader, however, these gains in the memory store rarely changed the final answers, and validity-based retrieval and forgetting did not outperform simpler alternatives. The results suggest that the bottleneck for small local models lies in extraction recall and in the reader, and that reliability-aware revision should be evaluated where answers depend more directly on conflicting memories. Validating the judge with human labels, larger readers and the real-user study are the next steps.
+This work operationalized memory reliability for conversational agents as calibrated, time-aware truth discovery for a single user and used it to govern memory revision, retrieval and forgetting. Evaluated on seven public benchmarks with open 4B models on one consumer GPU, the multi-signal reliability score was predictive and well calibrated, outperforming statement source and linguistic certainty, and reliability-gated revision cut false memory overwrites by about a third relative to newest-wins revision. These memory-level gains did not translate into a significant reduction of answer-level hallucination, and validity intervals and validity-based forgetting did not outperform simpler alternatives. The results indicate that, for small local models, extraction recall and the reader rather than the revision policy limit answer quality. Future work will validate the judge against human labels, use larger extractors and readers, evaluate on question sets whose answers depend directly on conflicting memories, and conduct the real-user study.
 
 \backmatter
 
@@ -609,11 +734,11 @@ This work operationalized memory reliability for conversational agents as calibr
 \begin{itemize}
 \item \textbf{Funding:} [To be completed by the authors.]
 \item \textbf{Competing interests:} [To be completed by the authors.]
-\item \textbf{Ethics approval and consent to participate:} The benchmark experiments use only publicly released, synthetic or anonymized conversation datasets. The exploratory user-satisfaction pilot will be conducted only after institutional ethics approval and with informed consent from all participants.
+\item \textbf{Ethics approval and consent to participate:} Not applicable. The experiments use only publicly released, synthetic or anonymized conversation datasets, and no human participants were involved. The real-user study described in the paper will be conducted only after institutional ethics approval and with informed consent from all participants.
 \item \textbf{Consent for publication:} Not applicable.
 \item \textbf{Data availability:} All datasets are publicly available from their original releases: HaluMem \cite{halumem} (CC BY-NC-ND 4.0), MemConflict \cite{memconflict} (no licence declared; used for research only), Memora \cite{memora} (Apache-2.0), LongMemEval \cite{longmemeval}, PersonaMem \cite{personamem} and MemoryAgentBench \cite{mab} (MIT), and LoCoMo \cite{locomo} (no licence declared). Processed copies are not redistributed where the licence does not permit it; a manifest with file checksums and release revisions is provided with the code.
 \item \textbf{Materials availability:} Not applicable.
-\item \textbf{Code availability:} [To be completed: repository link after the experiments.]
+\item \textbf{Code availability:} The experiment notebook, prompts and result tables are available from the corresponding author on reasonable request. [Replace with a repository link if the code is made public.]
 \item \textbf{Author contribution:} [To be completed by the authors.]
 \end{itemize}
 

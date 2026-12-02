@@ -13,7 +13,7 @@ from docx.oxml import OxmlElement
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CITE = re.compile(r"\\cite\{([^}]*)\}")
-ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"]
 
 # ---------------------------------------------------------------- citation order
 order = []
@@ -57,10 +57,17 @@ def cite_text(keys):
         i = j + 1
     return ", ".join(out)
 
+# figure numbers by order of appearance; text refers to them as !{key}; files are figures/<key>.png / .pdf
+FIGNUM = {}
+for b in BLOCKS:
+    if b[0] == "fig":
+        FIGNUM[b[1]] = len(FIGNUM) + 1
+
 def typo(s):  # body-text typography
     s = re.sub(r"@\{(\w+)\}", lambda m: ROMAN[TABNUM[m.group(1)] - 1], s)
+    s = re.sub(r"!\{(\w+)\}", lambda m: str(FIGNUM[m.group(1)]), s)
     s = s.replace("<=", "\u2264").replace(">=", "\u2265").replace("VI-VIII", "VI\u2013VIII")
-    s = re.sub(r"(?<=[\dK])-(?=\d)", "\u2013", s)
+    s = re.sub(r"(?<=[\dK])-(?=\d)(?!\d+B\b)", "\u2013", s)   # ranges, but not model names such as Qwen3-4B
     s = re.sub(r"(?<=\d)-(?=(RQ|G)\d)", "\u2013", s)
     return s
 
@@ -185,13 +192,13 @@ for b in BLOCKS:
         add_math(p, b[2], 9.5 if len(b[2]) > 40 else 10)
         p.add_run(f"\t({eqn})")
     elif kind == "fig":
-        _, fpath, caption, wide = b
+        _, key, caption, wide = b
         if wide: new_section(1)
         fp = para(indent=False, align=WD_ALIGN_PARAGRAPH.CENTER, before=6)
-        fp.add_run().add_picture(os.path.join(HERE, fpath), width=Inches(6.2 if wide else COLW))
+        fp.add_run().add_picture(os.path.join(HERE, "figures", key + ".png"), width=Inches(6.2 if wide else COLW))
         figp = para(indent=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=6)
-        figp.add_run("Fig. 1. ").font.size = Pt(8)
-        figp.add_run(caption).font.size = Pt(8)
+        figp.add_run(f"Fig. {FIGNUM[key]}. ").font.size = Pt(8)
+        add_runs(figp, typo(caption), size=8)
         if wide: new_section(2)
     elif kind == "table":
         tabn += 1
@@ -280,8 +287,8 @@ for b in BLOCKS:
         L.append(r"\end{%s}" % env)
     elif k == "eq": L.append(r"\begin{equation}" + b[1] + r"\end{equation}")
     elif k == "fig":
-        L += [r"\begin{figure*}[!t]", r"\centering", r"\includegraphics[width=0.92\textwidth]{%s}" % b[1],
-              r"\caption{%s}" % tex_esc(b[2]), r"\label{fig:framework}", r"\end{figure*}"]
+        L += [r"\begin{figure*}[!t]", r"\centering", r"\includegraphics[width=0.92\textwidth]{figures/%s.pdf}" % b[1],
+              r"\caption{%s}" % tex_esc(b[2]), r"\label{fig:%s}" % b[1], r"\end{figure*}"]
     elif k == "table":
         caption, headers, rows, widths, wide = b[1:6]
         env = "table*" if wide else "table"

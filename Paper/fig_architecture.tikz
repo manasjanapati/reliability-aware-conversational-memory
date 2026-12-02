@@ -1,0 +1,61 @@
+% Architecture of the reliability-aware memory framework (TikZ). Embedded into the Springer paper by build_springer.py.
+% Needs: \usepackage{tikz} \usetikzlibrary{arrows.meta}. Shaded blocks are the contributions of this work.
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=1.7mm]},
+  blk/.style={draw, align=center, text width=2.7cm, minimum height=1.25cm, inner sep=2pt},
+  new/.style={blk, fill=black!10, line width=0.6pt},
+  st/.style={draw, align=center, text width=2.6cm, minimum height=0.8cm, inner sep=2pt, fill=white},
+  lbl/.style={font=\tiny, inner sep=1pt}]
+% bands
+\draw[dashed] (0,4.6) -- (16.6,4.6);
+\draw[dashed] (0,2.05) -- (16.6,2.05);
+\node[anchor=west, lbl, font=\tiny\itshape] at (0.05,7.55) {offline (development users only)};
+\node[anchor=west, lbl, font=\tiny\itshape] at (0.05,6.6) {write path (after each session)};
+\node[anchor=west, lbl, font=\tiny\itshape] at (0.05,1.75) {read path (for each query)};
+% offline training
+\node[draw, dashed, align=center, text width=5.6cm, minimum height=0.9cm, inner sep=2pt] (trn) at (11.8,7.55)
+  {labels $E$, $V$ from HaluMem gold memories;\\ user-grouped 4-fold CV, isotonic calibration~\cite{calibration}};
+% write path
+
+
+\node[blk] (ses) at (1.6,5.6) {session $s_t$\\ user and\\ assistant turns};
+\node[blk] (ext) at (5.0,5.6) {extraction\\ (Qwen3-4B)\\ slot, value, op,\\ certainty, source};
+\node[blk] (cd)  at (8.4,5.6) {conflict detection\\ rules, NLI~\cite{debertav3}, LLM\\ relation $r(n,m)$};
+\node[new] (rel) at (11.8,5.6) {reliability model\\ $R(n)=\hat{P}(E{=}1\mid\mathbf{x}_n)$\\ $S, C, O, \tau_v, N, K$};
+\node[new] (rev) at (15.2,5.6) {gated revision\\ $\tau_h{=}0.9$, $\tau_l{=}0.2$\\ supersede, dispute,\\ uncertain, merge};
+\draw[->] (ses) -- node[lbl, above] {$s_t$} (ext);
+\draw[->] (ext) -- node[lbl, above] {$n$} (cd);
+\draw[->] (cd) -- node[lbl, above] {$r$} (rel);
+\draw[->] (rel) -- node[lbl, above] {$R(n)$} (rev);
+\draw[->, dashed] (trn) -- node[lbl, right] {fitted model} (rel);
+% memory store
+\node[draw, minimum width=16.3cm, minimum height=2.15cm, anchor=south west, inner sep=0pt] (mem) at (0.15,2.2) {};
+\node[anchor=north west, lbl] at (0.25,4.3)
+  {memory store $\mathcal{M}$ (per record: slot, value, $R$, validity interval, status, provenance)};
+\node[st] (dis) at (2.2,3.35)  {disputed / uncertain\\ (low $R$)};
+\node[st] (act) at (6.3,3.35)  {active\\ (current state)};
+\node[st] (sup) at (10.4,3.35) {superseded\\ (kept as past)};
+\node[st] (ret) at (14.5,3.35) {retired\\ (completed state)};
+\draw[->] (dis) -- node[lbl, above] {restated} (act);
+\draw[->] (act) -- node[lbl, above] {$R(n)\geq\tau_h$} (sup);
+\draw[->] (act.south) -- ++(0,-0.3) -| node[lbl, below, pos=0.3] {completed state reported} (ret.south);
+\draw[->] (rev.south) -- node[lbl, right] {writes} (rev.south |- mem.north);
+\draw[->, dashed] (cd.south |- mem.north) -- node[lbl, right] {candidates $m$} (cd.south);
+% read path
+\node[blk] (qry) at (1.6,0.8) {query $q$\\ asked at time $t$};
+\node[blk] (scp) at (5.0,0.8) {temporal scope\\ current, historical,\\ unspecified};
+\node[blk] (hyb) at (8.4,0.8) {hybrid retrieval~\cite{dpr}\\ $\lambda\cos(e_q,e_m)$\\ $+\,(1{-}\lambda)\,\mathrm{BM25}$};
+\node[new] (rnk) at (11.8,0.8) {rerank and filter\\ $\times\,R(m)^{\beta}\,v(m,t)$\\ top 8 records};
+\node[blk] (ans) at (15.2,0.8) {reader (Qwen3-4B)\\ answer or abstain\\ past / unconfirmed tags};
+\draw[->] (qry) -- node[lbl, above] {$q,t$} (scp);
+\draw[->] (scp) -- (hyb);
+\draw[->] (hyb) -- (rnk);
+\draw[->] (rnk) -- (ans);
+\draw[->] (hyb.north |- mem.south) -- node[lbl, right] {records} (hyb.north);
+\draw[->] (ans.south) -- (15.2,-0.35);
+\node[anchor=north east, lbl] at (16.5,-0.4) {$\hat{y}$ scored by rules, Gemma-3-4B judge and FAMA~\cite{memora}};
+% legend
+\node[draw, fill=black!10, minimum width=0.35cm, minimum height=0.25cm] at (0.35,-0.55) {};
+\node[anchor=west, lbl] at (0.6,-0.55) {shaded: contributions of this work};
+\end{tikzpicture}}

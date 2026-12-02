@@ -1,0 +1,37 @@
+@startuml sequence_diagram
+actor User
+participant ":MemoryExtractor" as EX
+participant ":ConflictDetector" as CD
+participant ":ReliabilityModel" as RM #DCEAF7
+participant ":GatedPolicy" as RP #DCEAF7
+participant ":MemoryStore" as ST
+participant ":Retriever" as RT #DCEAF7
+participant ":Reader" as RD
+loop write path: after each session
+  User -> EX : session s (turns, time)
+  EX -> EX : extract(s)  // LLM
+  EX -> CD : records r[1..n]
+  CD -> ST : candidates(same subject, slot or sim >= 0.85)
+  ST --> CD : earlier records
+  CD -> CD : rules -> NLI -> LLM adjudicator
+  CD -> RM : pairs (relation)
+  RM -> RM : features x(r), R(r)
+  RM -> RP : r, R(r), pairs
+  alt update or contradiction, R >= tau_h
+    RP -> ST : supersede(old); add(r, active)
+  else tau_l <= R < tau_h
+    RP -> ST : mark old, r uncertain
+  else R < tau_l or static contradiction
+    RP -> ST : add(r, disputed)
+  end
+end
+loop read path: for each query
+  User -> RT : query q, asked at t
+  RT -> RT : scope(q)
+  RT -> ST : records applicable at t
+  ST --> RT : status-filtered records
+  RT -> RT : rank [lambda cos + (1-lambda) BM25] * R^beta
+  RT -> RD : top-8, tagged past / unconfirmed
+  RD --> User : answer, corrected premise or "I don't know"
+end
+@enduml

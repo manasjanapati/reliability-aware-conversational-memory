@@ -1,0 +1,80 @@
+@startuml class_diagram
+skinparam classAttributeIconSize 0
+class Session { +conv: str
+ +index: int
+ +time: datetime
+ +turns: Turn[*] }
+class MemoryRecord { +rid: int
+ +subject, slot, value: str
+ +op: add|update|remove
+ +certainty: high|medium|low
+ +source: user|assistant
+ +condition: str
+ +volatility: Volatility
+ +session, turn: int
+ +R: float
+ +status: Status }
+class ConflictPair { +old: MemoryRecord
+ +new: MemoryRecord
+ +relation: Relation
+ +stage: rule|nli|llm }
+enum Status { active
+ uncertain
+ disputed
+ merged
+ superseded
+ retired }
+enum Relation { duplicate
+ additional
+ update
+ contradiction
+ conditional
+ completed
+ unrelated }
+class MemoryExtractor { -llm = Qwen3-4B
+ +extract(s: Session): MemoryRecord[*] }
+class ConflictDetector { -top_k = 1
+ -min_sim = 0.85
+ +classify(new, store): ConflictPair[*] }
+class RuleStage
+class NLIStage
+class LLMAdjudicator
+class ReliabilityModel #DCEAF7 { -logreg: LogisticRegression
+ -calib: IsotonicRegression
+ +features(r): float[9]
+ +fit(dev_users)
+ +score(r): float }
+abstract class RevisionPolicy { +apply(r, pairs, R) }
+class GatedPolicy #DCEAF7 { -tau_h = 0.9
+ -tau_l = 0.2 }
+class NewestWins
+class CertaintyGated
+class MemoryStore { -records: MemoryRecord[*]
+ +status_at(rid, t): Status
+ +applicable(t, scope) }
+class Retriever #DCEAF7 { -lambda = 0.7
+ -beta = 1
+ -k = 8
+ +retrieve(q, store): MemoryRecord[*] }
+class Reader { -llm = Qwen3-4B
+ +answer(q, mems): str }
+class Query { +question: str
+ +asked_at: datetime
+ +scope: Scope }
+MemoryExtractor ..> Session : reads
+MemoryExtractor ..> MemoryRecord : creates
+ConflictDetector *-- RuleStage
+ConflictDetector *-- NLIStage
+ConflictDetector *-- LLMAdjudicator
+ConflictDetector ..> ConflictPair : creates
+ConflictPair "*" -- "2" MemoryRecord
+ReliabilityModel ..> MemoryRecord : scores
+RevisionPolicy <|-- GatedPolicy
+RevisionPolicy <|-- NewestWins
+RevisionPolicy <|-- CertaintyGated
+RevisionPolicy ..> MemoryStore : updates
+MemoryStore "1" *-- "*" MemoryRecord
+Retriever ..> MemoryStore : reads
+Retriever ..> Reader : provides
+Query ..> Retriever : input
+@enduml

@@ -1,0 +1,13 @@
+@startuml state_diagram
+[*] --> choice : new record r, scored R(r)
+state choice <<choice>>
+choice --> Active : [R >= tau_l]
+choice --> Disputed : [R < tau_l]
+choice --> Merged : duplicate of existing record
+Active --> Superseded : later update/contradiction with R(new) >= tau_h
+Active --> Uncertain : conflict with tau_l <= R(new) < tau_h
+Active --> Retired : later report of a completed state
+Disputed --> Active : user restates independently
+Uncertain --> Superseded : later update, R >= tau_h
+note "No record is deleted: forgetting only changes status" as N1
+@enduml
